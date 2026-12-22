@@ -18,3 +18,16 @@ export interface ClassroomInput {
   advisorName: string;
   students: Student[];
 }
+
+// TODO(API): ปรับให้ตรงกับโครงสร้าง response จาก backend จริง
+export interface ApiResponse<T> {
+  data: T;
+  message?: string;
+}
+
+export interface ClassroomListParams {
+  search?: string;
+  page?: number;
+  limit?: number;
+}
+

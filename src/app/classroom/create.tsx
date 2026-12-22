@@ -8,6 +8,8 @@ export default function CreateClassroomScreen() {
   const { createClassroom } = useClassrooms();
 
   const handleCreate = (values: ClassroomInput) => {
+    // TODO(API): เปลี่ยนเป็น async แล้วเรียก await classroomApi.createClassroom(values)
+    // พร้อมจัดการ loading/error ก่อน redirect ไปหน้ารายละเอียดห้องเรียน
     const created = createClassroom(values);
     router.replace({ pathname: '/classroom/[id]', params: { id: created.id } });
   };

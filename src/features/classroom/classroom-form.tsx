@@ -20,6 +20,7 @@ import type { ClassroomInput, Student } from './types';
 interface ClassroomFormProps {
   mode: 'create' | 'edit';
   initialValues?: ClassroomInput;
+  isSubmitting?: boolean;
   onSubmit: (values: ClassroomInput) => void;
 }
 
@@ -31,7 +32,12 @@ function generateStudentCode(existing: Student[]): string {
   return String(next);
 }
 
-export function ClassroomForm({ mode, initialValues, onSubmit }: ClassroomFormProps) {
+export function ClassroomForm({
+  mode,
+  initialValues,
+  isSubmitting = false,
+  onSubmit,
+}: ClassroomFormProps) {
   const [advisorName, setAdvisorName] = useState(initialValues?.advisorName ?? '');
   const [grade, setGrade] = useState(initialValues?.grade ?? '4');
   const [room, setRoom] = useState(initialValues?.room ?? '2');
@@ -46,6 +52,7 @@ export function ClassroomForm({ mode, initialValues, onSubmit }: ClassroomFormPr
       return;
     }
 
+    // TODO(API): ในอนาคตสามารถค้นหานักเรียนจาก API (/students?search=...) แล้วเลือกมาเพิ่มได้
     // Allow input like "20202448 โพก้า ซัง" or just "โพก้า ซัง"
     const match = trimmed.match(/^(\d{4,})\s+(.+)$/);
     const studentCode = match ? match[1] : generateStudentCode(students);
@@ -69,6 +76,7 @@ export function ClassroomForm({ mode, initialValues, onSubmit }: ClassroomFormPr
 
   const handleDeleteSelected = () => {
     if (selectedIds.length === 0) return;
+    // TODO(API): หากเป็นโหมดแก้ไข สามารถเรียก API ลบรายชื่อนักเรียนออกจากห้องได้
     setStudents((prev) => prev.filter((student) => !selectedIds.includes(student.id)));
     setSelectedIds([]);
   };
@@ -92,7 +100,7 @@ export function ClassroomForm({ mode, initialValues, onSubmit }: ClassroomFormPr
   };
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
       <KeyboardAvoidingView
         style={styles.keyboardAvoid}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -114,6 +122,7 @@ export function ClassroomForm({ mode, initialValues, onSubmit }: ClassroomFormPr
 
             <Pressable
               onPress={handleSubmit}
+              disabled={isSubmitting}
               style={({ pressed }) => [styles.submitButton, pressed && styles.pressed]}>
               <Text style={styles.submitButtonText}>
                 {mode === 'create' ? 'สร้างห้องเรียน' : 'บันทึก'}

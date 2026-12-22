@@ -110,11 +110,37 @@ export const classroomDetailStyles = StyleSheet.create({
   },
   tableWrapper: {
     flex: 1,
+    position: 'relative',
     backgroundColor: ClassroomColors.surface,
     borderWidth: 1.5,
     borderColor: ClassroomColors.white,
     borderRadius: 8,
     overflow: 'hidden',
+  },
+  verticalGridOverlay: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    zIndex: 1,
+  },
+  gridColCode: {
+    width: '30%',
+    height: '100%',
+    borderRightWidth: 1.5,
+    borderRightColor: ClassroomColors.white,
+  },
+  gridColName: {
+    flex: 1,
+    height: '100%',
+    borderRightWidth: 1.5,
+    borderRightColor: ClassroomColors.white,
+  },
+  gridColAction: {
+    width: '22%',
+    height: '100%',
   },
   tableHeader: {
     flexDirection: 'row',
@@ -122,7 +148,7 @@ export const classroomDetailStyles = StyleSheet.create({
     borderBottomWidth: 1.5,
     borderBottomColor: ClassroomColors.white,
     minHeight: 42,
-    alignItems: 'center',
+    alignItems: 'stretch',
   },
   headerText: {
     fontSize: 13,
@@ -132,10 +158,10 @@ export const classroomDetailStyles = StyleSheet.create({
   },
   tableRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'stretch',
     minHeight: 48,
     backgroundColor: ClassroomColors.surface,
-    borderBottomWidth: 1,
+    borderBottomWidth: 1.5,
     borderBottomColor: ClassroomColors.white,
   },
   tableRowPressed: {
@@ -145,16 +171,12 @@ export const classroomDetailStyles = StyleSheet.create({
     width: '30%',
     paddingVertical: 10,
     paddingHorizontal: 8,
-    borderRightWidth: 1.5,
-    borderRightColor: ClassroomColors.white,
     justifyContent: 'center',
   },
   colName: {
     flex: 1,
     paddingVertical: 10,
     paddingHorizontal: 10,
-    borderRightWidth: 1.5,
-    borderRightColor: ClassroomColors.white,
     justifyContent: 'center',
   },
   colAction: {
