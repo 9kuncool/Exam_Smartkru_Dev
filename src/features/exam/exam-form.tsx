@@ -15,6 +15,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useClassrooms } from '@/features/classroom/classroom-store';
+import { ExamDatePickerModal } from '@/features/exam/exam-date-picker';
+import { ExamTimePickerModal } from '@/features/exam/exam-time-picker';
 import { ExamColors } from '@/styles/exam/colors';
 import { examFormStyles as styles } from '@/styles/exam/form.styles';
 import {
@@ -65,20 +67,18 @@ export function ExamForm({
 
   const classroomOptions = useMemo(() => {
     const fromStore = classrooms.map((c) => `${c.grade}/${c.room}`);
-    if (
-      initialValues?.classroomLabel &&
-      !fromStore.includes(initialValues.classroomLabel)
-    ) {
-      return [initialValues.classroomLabel, ...fromStore];
-    }
-    return fromStore.length > 0 ? fromStore : ['4/2', '5/1', '6/3'];
-  }, [classrooms, initialValues?.classroomLabel]);
+    const initial = initialValues?.classroomLabels ?? [];
+    const merged = Array.from(new Set([...initial, ...fromStore]));
+    return merged.length > 0 ? merged : ['4/2', '5/1', '6/3'];
+  }, [classrooms, initialValues?.classroomLabels]);
 
   const [teacherName, setTeacherName] = useState(initialValues?.teacherName ?? '');
   const [subjectCode, setSubjectCode] = useState(initialValues?.subjectCode ?? '020213');
   const [subjectName, setSubjectName] = useState(initialValues?.subjectName ?? 'ภาษาไทย');
-  const [classroomLabel, setClassroomLabel] = useState(
-    initialValues?.classroomLabel ?? classroomOptions[0] ?? '4/2'
+  const [classroomLabels, setClassroomLabels] = useState<string[]>(
+    initialValues?.classroomLabels?.length
+      ? initialValues.classroomLabels
+      : [classroomOptions[0] ?? '4/2']
   );
   const [questionCountText, setQuestionCountText] = useState(
     String(initialValues?.questionCount ?? 5)
@@ -98,6 +98,8 @@ export function ExamForm({
 
   const [showClassroomPicker, setShowClassroomPicker] = useState(false);
   const [showFormatPicker, setShowFormatPicker] = useState(false);
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [showTimePicker, setShowTimePicker] = useState(false);
 
   const choices = useMemo(() => getChoicesForFormat(choiceFormat), [choiceFormat]);
   const totalScore = useMemo(() => getTotalScore(questions), [questions]);
@@ -137,6 +139,14 @@ export function ExamForm({
     );
   };
 
+  const handleToggleClassroom = (label: string) => {
+    setClassroomLabels((prev) =>
+      prev.includes(label)
+        ? prev.filter((item) => item !== label)
+        : [...prev, label]
+    );
+  };
+
   const handleSubmit = () => {
     if (!subjectCode.trim() || !subjectName.trim()) {
       Alert.alert('ข้อมูลไม่ครบถ้วน', 'กรุณากรอกรหัสวิชาและชื่อวิชา');
@@ -144,6 +154,10 @@ export function ExamForm({
     }
     if (!teacherName.trim()) {
       Alert.alert('ข้อมูลไม่ครบถ้วน', 'กรุณากรอกชื่อคุณครูผู้สอน');
+      return;
+    }
+    if (classroomLabels.length === 0) {
+      Alert.alert('ข้อมูลไม่ครบถ้วน', 'กรุณาเลือกห้องเรียนอย่างน้อย 1 ห้อง');
       return;
     }
 
@@ -157,7 +171,7 @@ export function ExamForm({
       subjectCode: subjectCode.trim(),
       subjectName: subjectName.trim(),
       teacherName: teacherName.trim(),
-      classroomLabel,
+      classroomLabels,
       questionCount: finalCount,
       examDate: examDate.trim(),
       examTime: examTime.trim(),
@@ -276,29 +290,37 @@ export function ExamForm({
             </View>
           </View>
 
-          <View style={styles.threeColumnRow}>
-            <View style={styles.colFlex1}>
-              <Text style={styles.label}>ห้องเรียน</Text>
-              <Pressable
-                onPress={() => setShowClassroomPicker(true)}
-                style={({ pressed }) => [styles.inputFrame, pressed && styles.pressed]}>
-                <View style={styles.dropdownInner}>
-                  <Text style={styles.dropdownText} numberOfLines={1}>
-                    {classroomLabel}
-                  </Text>
-                  <SymbolView
-                    name={{
-                      ios: 'chevron.down',
-                      android: 'keyboard_arrow_down',
-                      web: 'keyboard_arrow_down',
-                    }}
-                    size={16}
-                    tintColor={ExamColors.textPrimary}
-                  />
+          <View style={styles.fieldGroup}>
+            <Text style={styles.label}>ห้องเรียน</Text>
+            <Pressable
+              onPress={() => setShowClassroomPicker(true)}
+              style={({ pressed }) => [styles.inputFrame, pressed && styles.pressed]}>
+              <View style={styles.multiSelectInner}>
+                <View style={styles.selectedChipsWrap}>
+                  {classroomLabels.length > 0 ? (
+                    classroomLabels.map((label) => (
+                      <View key={label} style={styles.selectedChip}>
+                        <Text style={styles.selectedChipText}>ม.{label}</Text>
+                      </View>
+                    ))
+                  ) : (
+                    <Text style={styles.placeholderText}>เลือกห้องเรียน</Text>
+                  )}
                 </View>
-              </Pressable>
-            </View>
+                <SymbolView
+                  name={{
+                    ios: 'chevron.down',
+                    android: 'keyboard_arrow_down',
+                    web: 'keyboard_arrow_down',
+                  }}
+                  size={16}
+                  tintColor={ExamColors.textPrimary}
+                />
+              </View>
+            </Pressable>
+          </View>
 
+          <View style={styles.twoColumnRow}>
             <View style={styles.colFlex1}>
               <Text style={styles.label}>จำนวนข้อ</Text>
               <View style={styles.inputFrame}>
@@ -321,32 +343,78 @@ export function ExamForm({
 
             <View style={styles.colFlex13}>
               <Text style={styles.label}>วันที่สอบ</Text>
-              <View style={styles.inputFrame}>
-                <TextInput
-                  style={[styles.textInput, isDuplicate && styles.textInputDisabled]}
-                  value={examDate}
-                  onChangeText={setExamDate}
-                  editable={!isDuplicate}
-                  placeholder="วว/ดด/ปปปป"
-                  placeholderTextColor={ExamColors.textSecondary}
-                />
-              </View>
+              <Pressable
+                onPress={() => !isDuplicate && setShowDatePicker(true)}
+                disabled={isDuplicate}
+                style={({ pressed }) => [
+                  styles.inputFrame,
+                  pressed && !isDuplicate && styles.pressed,
+                ]}>
+                <View
+                  style={[
+                    styles.dropdownInner,
+                    isDuplicate && styles.dropdownInnerDisabled,
+                  ]}>
+                  <Text
+                    style={[
+                      styles.dropdownText,
+                      isDuplicate && styles.dropdownTextDisabled,
+                    ]}
+                    numberOfLines={1}>
+                    {examDate || 'เลือกวันที่'}
+                  </Text>
+                  <SymbolView
+                    name={{
+                      ios: 'calendar',
+                      android: 'calendar_today',
+                      web: 'calendar_today',
+                    }}
+                    size={16}
+                    tintColor={
+                      isDuplicate ? ExamColors.disabledText : ExamColors.textPrimary
+                    }
+                  />
+                </View>
+              </Pressable>
             </View>
           </View>
 
           <View style={styles.twoColumnRow}>
             <View style={styles.colFlex1}>
               <Text style={styles.label}>เวลาสอบ</Text>
-              <View style={styles.inputFrame}>
-                <TextInput
-                  style={[styles.textInput, isDuplicate && styles.textInputDisabled]}
-                  value={examTime}
-                  onChangeText={setExamTime}
-                  editable={!isDuplicate}
-                  placeholder="09:00 - 10:00"
-                  placeholderTextColor={ExamColors.textSecondary}
-                />
-              </View>
+              <Pressable
+                onPress={() => !isDuplicate && setShowTimePicker(true)}
+                disabled={isDuplicate}
+                style={({ pressed }) => [
+                  styles.inputFrame,
+                  pressed && !isDuplicate && styles.pressed,
+                ]}>
+                <View
+                  style={[
+                    styles.dropdownInner,
+                    isDuplicate && styles.dropdownInnerDisabled,
+                  ]}>
+                  <Text
+                    style={[
+                      styles.dropdownText,
+                      isDuplicate && styles.dropdownTextDisabled,
+                    ]}
+                    numberOfLines={1}>
+                    {examTime || 'เลือกเวลา'}
+                  </Text>
+                  <SymbolView
+                    name={{
+                      ios: 'clock',
+                      android: 'schedule',
+                      web: 'schedule',
+                    }}
+                    size={16}
+                    tintColor={
+                      isDuplicate ? ExamColors.disabledText : ExamColors.textPrimary
+                    }
+                  />
+                </View>
+              </Pressable>
             </View>
 
             <View style={styles.colFlex13}>
@@ -443,7 +511,7 @@ export function ExamForm({
         </ScrollView>
       </KeyboardAvoidingView>
 
-      {/* Classroom Picker Modal */}
+      {/* Classroom Multi-Select Picker Modal */}
       <Modal
         visible={showClassroomPicker}
         transparent
@@ -453,22 +521,42 @@ export function ExamForm({
           style={styles.modalBackdrop}
           onPress={() => setShowClassroomPicker(false)}>
           <Pressable style={styles.modalCard} onPress={() => undefined}>
-            <Text style={styles.modalTitle}>เลือกห้องเรียน</Text>
-            {classroomOptions.map((option) => (
-              <Pressable
-                key={option}
-                onPress={() => {
-                  setClassroomLabel(option);
-                  setShowClassroomPicker(false);
-                }}
-                style={({ pressed }) => [
-                  styles.modalOption,
-                  option === classroomLabel && styles.modalOptionActive,
-                  pressed && styles.pressed,
-                ]}>
-                <Text style={styles.modalOptionText}>ม.{option}</Text>
-              </Pressable>
-            ))}
+            <Text style={styles.modalTitle}>เลือกห้องเรียน (เลือกได้มากกว่า 1)</Text>
+            {classroomOptions.map((option) => {
+              const isChecked = classroomLabels.includes(option);
+              return (
+                <Pressable
+                  key={option}
+                  onPress={() => handleToggleClassroom(option)}
+                  style={({ pressed }) => [
+                    styles.modalOptionRow,
+                    isChecked && styles.modalOptionActive,
+                    pressed && styles.pressed,
+                  ]}>
+                  <Text style={styles.modalOptionText}>ม.{option}</Text>
+                  <View
+                    style={[
+                      styles.modalCheckbox,
+                      isChecked && styles.modalCheckboxChecked,
+                    ]}>
+                    {isChecked ? (
+                      <SymbolView
+                        name={{ ios: 'checkmark', android: 'check', web: 'check' }}
+                        size={14}
+                        tintColor={ExamColors.white}
+                      />
+                    ) : null}
+                  </View>
+                </Pressable>
+              );
+            })}
+            <Pressable
+              onPress={() => setShowClassroomPicker(false)}
+              style={({ pressed }) => [styles.modalDoneButton, pressed && styles.pressed]}>
+              <Text style={styles.modalDoneButtonText}>
+                ตกลง ({classroomLabels.length})
+              </Text>
+            </Pressable>
           </Pressable>
         </Pressable>
       </Modal>
@@ -499,6 +587,22 @@ export function ExamForm({
           </Pressable>
         </Pressable>
       </Modal>
+
+      {/* Exam Date Calendar Picker Modal */}
+      <ExamDatePickerModal
+        visible={showDatePicker}
+        value={examDate}
+        onSelect={setExamDate}
+        onClose={() => setShowDatePicker(false)}
+      />
+
+      {/* Exam Time Range Picker Modal */}
+      <ExamTimePickerModal
+        visible={showTimePicker}
+        value={examTime}
+        onSelect={setExamTime}
+        onClose={() => setShowTimePicker(false)}
+      />
     </SafeAreaView>
   );
 }

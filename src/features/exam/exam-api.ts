@@ -58,12 +58,12 @@ export const examApi = {
   /** POST /exams/:id/duplicate */
   async duplicateExam(
     _id: string,
-    _classroomLabel: string
+    _classroomLabels: string[]
   ): Promise<ExamApiResponse<Exam>> {
     // TODO(API): const res = await fetch(`${API_BASE_URL}/exams/${_id}/duplicate`, {
     //   method: 'POST',
     //   headers: { 'Content-Type': 'application/json' },
-    //   body: JSON.stringify({ classroomLabel: _classroomLabel }),
+    //   body: JSON.stringify({ classroomLabels: _classroomLabels }),
     // });
     // return res.json();
     throw new Error('TODO(API): duplicateExam not implemented yet');

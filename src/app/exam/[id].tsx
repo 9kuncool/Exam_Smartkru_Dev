@@ -4,7 +4,11 @@ import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useExams } from '@/features/exam/exam-store';
-import { getChoicesForFormat, getTotalScore } from '@/features/exam/types';
+import {
+  formatClassroomLabels,
+  getChoicesForFormat,
+  getTotalScore,
+} from '@/features/exam/types';
 import { ExamColors } from '@/styles/exam/colors';
 import { examDetailStyles as styles } from '@/styles/exam/detail.styles';
 
@@ -44,7 +48,7 @@ export default function ExamDetailScreen() {
   const handleDelete = () => {
     Alert.alert(
       'ลบข้อสอบ',
-      `ต้องการลบข้อสอบ ${exam.subjectCode} ${exam.subjectName} ม.${exam.classroomLabel} ใช่หรือไม่?`,
+      `ต้องการลบข้อสอบ ${exam.subjectCode} ${exam.subjectName} ${formatClassroomLabels(exam.classroomLabels)} ใช่หรือไม่?`,
       [
         { text: 'ยกเลิก', style: 'cancel' },
         {
@@ -64,7 +68,7 @@ export default function ExamDetailScreen() {
     // TODO(API): นำทางไปยังหน้าดูคะแนนนักเรียนของข้อสอบชุดนี้เมื่อสร้างหน้าเสร็จ
     Alert.alert(
       'ดูคะแนนนักเรียน',
-      `ยังไม่ได้เชื่อมต่อหน้าคะแนนนักเรียนสำหรับ ${exam.subjectCode} ม.${exam.classroomLabel}`
+      `ยังไม่ได้เชื่อมต่อหน้าคะแนนนักเรียนสำหรับ ${exam.subjectCode} ${formatClassroomLabels(exam.classroomLabels)}`
     );
   };
 
@@ -135,7 +139,7 @@ export default function ExamDetailScreen() {
           </View>
           <Text style={styles.infoText}>
             <Text style={styles.infoLabel}>ห้องเรียน  </Text>
-            ม.{exam.classroomLabel}
+            {formatClassroomLabels(exam.classroomLabels)}
           </Text>
         </View>
 

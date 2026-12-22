@@ -43,7 +43,7 @@ export default function EditExamScreen() {
         subjectCode: exam.subjectCode,
         subjectName: exam.subjectName,
         teacherName: exam.teacherName,
-        classroomLabel: exam.classroomLabel,
+        classroomLabels: [...exam.classroomLabels],
         questionCount: exam.questionCount,
         examDate: exam.examDate,
         examTime: exam.examTime,

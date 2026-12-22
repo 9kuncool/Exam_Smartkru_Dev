@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, Text, TextInput, View } from 'react-native';
 
 import { useExams } from '@/features/exam/exam-store';
-import type { Exam } from '@/features/exam/types';
+import { formatClassroomLabels, type Exam } from '@/features/exam/types';
 import { ExamColors } from '@/styles/exam/colors';
 import { examListStyles as styles } from '@/styles/exam/list.styles';
 
@@ -26,7 +26,7 @@ export function ExamListView() {
       return (
         item.subjectCode.toLowerCase().includes(query) ||
         item.subjectName.toLowerCase().includes(query) ||
-        item.classroomLabel.toLowerCase().includes(query) ||
+        item.classroomLabels.some((label) => label.toLowerCase().includes(query)) ||
         item.teacherName.toLowerCase().includes(query)
       );
     });
@@ -42,7 +42,8 @@ export function ExamListView() {
       style={({ pressed }) => [styles.examCard, pressed && styles.examCardPressed]}>
       <View style={styles.examCardTextWrap}>
         <Text style={styles.examCardTitle} numberOfLines={1}>
-          {item.subjectCode} {item.subjectName} ม.{item.classroomLabel}
+          {item.subjectCode} {item.subjectName}{' '}
+          {formatClassroomLabels(item.classroomLabels)}
         </Text>
         <Text style={styles.examCardMeta} numberOfLines={1}>
           ครูผู้สอน {item.teacherName} • {item.questionCount} ข้อ

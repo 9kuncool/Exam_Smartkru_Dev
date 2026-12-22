@@ -12,7 +12,7 @@ export interface Exam {
   subjectCode: string;
   subjectName: string;
   teacherName: string;
-  classroomLabel: string; // e.g. "4/2"
+  classroomLabels: string[]; // e.g. ["4/2", "5/1"]
   questionCount: number;
   examDate: string;
   examTime: string;
@@ -25,7 +25,7 @@ export interface ExamInput {
   subjectCode: string;
   subjectName: string;
   teacherName: string;
-  classroomLabel: string;
+  classroomLabels: string[];
   questionCount: number;
   examDate: string;
   examTime: string;
@@ -59,4 +59,9 @@ export function getChoicesForFormat(format: ChoiceFormat): string[] {
 
 export function getTotalScore(questions: ExamQuestion[]): number {
   return questions.reduce((sum, q) => sum + (Number.isFinite(q.score) ? q.score : 0), 0);
+}
+
+export function formatClassroomLabels(labels: string[], withPrefix = true): string {
+  if (labels.length === 0) return '-';
+  return labels.map((label) => (withPrefix ? `ม.${label}` : label)).join(', ');
 }
