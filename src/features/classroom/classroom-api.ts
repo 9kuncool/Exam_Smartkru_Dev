@@ -1,3 +1,4 @@
+import { MOCK_STUDENT_DIRECTORY } from '@/data_mock/students.mock';
 import type { ApiResponse, Classroom, ClassroomInput, ClassroomListParams, Student } from './types';
 
 // TODO(API): เปลี่ยนเป็น Base URL ของเซิร์ฟเวอร์จริง หรืออ่านจาก EXPO_PUBLIC_API_URL
@@ -54,6 +55,27 @@ export const classroomApi = {
     // });
     // return res.json();
     throw new Error('TODO(API): deleteClassroom not implemented yet');
+  },
+
+  /** GET /students?search= */
+  async searchStudents(query: string): Promise<ApiResponse<Student[]>> {
+    const keyword = query.trim().toLowerCase();
+    if (!keyword) {
+      return { data: [] };
+    }
+
+    // TODO(API): เปลี่ยนเป็นเรียกฐานข้อมูลจริงผ่าน API
+    // const res = await fetch(
+    //   `${API_BASE_URL}/students?search=${encodeURIComponent(query.trim())}`
+    // );
+    // return res.json();
+
+    const matched = MOCK_STUDENT_DIRECTORY.filter(
+      (student) =>
+        student.fullName.toLowerCase().includes(keyword) ||
+        student.studentCode.toLowerCase().includes(keyword)
+    );
+    return { data: matched };
   },
 
   /** GET /students/:id */

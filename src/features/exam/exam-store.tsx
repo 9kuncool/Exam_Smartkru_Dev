@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
-import type { Exam, ExamInput, ExamQuestion } from './types';
+import { MOCK_EXAMS } from '@/data_mock/exams.mock';
+import type { Exam, ExamInput } from './types';
 
 interface ExamContextValue {
   exams: Exam[];
@@ -13,48 +14,11 @@ interface ExamContextValue {
   deleteExam: (id: string) => void;
 }
 
-function buildSampleQuestions(count: number, firstCorrect = 'ข'): ExamQuestion[] {
-  return Array.from({ length: count }, (_, idx) => ({
-    number: idx + 1,
-    correctChoice: idx === 0 ? firstCorrect : 'ก',
-    score: 1,
-  }));
-}
-
-const INITIAL_EXAMS: Exam[] = [
-  {
-    id: 'exam-020213-4-2',
-    year: '2569',
-    subjectCode: '020213',
-    subjectName: 'ภาษาไทย',
-    teacherName: 'สมหมาย ยินดี',
-    classroomLabels: ['4/2'],
-    questionCount: 5,
-    examDate: '15/05/2569',
-    examTime: '09:00 - 10:00',
-    choiceFormat: 'ก ข ค ง',
-    questions: buildSampleQuestions(5, 'ข'),
-  },
-  {
-    id: 'exam-020214-2-2',
-    year: '2569',
-    subjectCode: '020214',
-    subjectName: 'วิทยาศาสตร์',
-    teacherName: 'วิภาดา รักษ์เรียน',
-    classroomLabels: ['2/2'],
-    questionCount: 5,
-    examDate: '16/05/2569',
-    examTime: '10:30 - 11:30',
-    choiceFormat: 'ก ข ค ง',
-    questions: buildSampleQuestions(5, 'ค'),
-  },
-];
-
 const ExamContext = createContext<ExamContextValue | undefined>(undefined);
 
 export function ExamProvider({ children }: { children: React.ReactNode }) {
   // TODO(API): เปลี่ยนค่าเริ่มต้นเป็น [] เมื่อดึงข้อมูลจาก examApi.fetchExams()
-  const [exams, setExams] = useState<Exam[]>(INITIAL_EXAMS);
+  const [exams, setExams] = useState<Exam[]>(MOCK_EXAMS);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
