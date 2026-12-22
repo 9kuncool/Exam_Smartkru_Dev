@@ -1,3 +1,4 @@
+import { MOCK_EXAM_SCORES, type ExamStudentScore } from '@/data_mock/exam-scores.mock';
 import type { Exam, ExamApiResponse, ExamInput, ExamListParams } from './types';
 
 // TODO(API): เปลี่ยนเป็น Base URL ของเซิร์ฟเวอร์จริง หรืออ่านจาก EXPO_PUBLIC_API_URL
@@ -67,5 +68,24 @@ export const examApi = {
     // });
     // return res.json();
     throw new Error('TODO(API): duplicateExam not implemented yet');
+  },
+
+  /** GET /exams/:id/scores?classroom=&search= */
+  async fetchExamScores(
+    examId: string,
+    classroomLabel?: string
+  ): Promise<ExamApiResponse<ExamStudentScore[]>> {
+    // TODO(API): เปิดใช้งาน fetch เมื่อมี backend จริง แล้วลบ MOCK_EXAM_SCORES ออก
+    // const query = classroomLabel ? `?classroom=${encodeURIComponent(classroomLabel)}` : '';
+    // const res = await fetch(`${API_BASE_URL}/exams/${examId}/scores${query}`);
+    // return res.json();
+    const filtered = MOCK_EXAM_SCORES.filter((row) => {
+      if (row.examId !== examId) return false;
+      if (classroomLabel && classroomLabel !== 'ทั้งหมด') {
+        return row.classroomLabel === classroomLabel;
+      }
+      return true;
+    });
+    return { data: filtered };
   },
 };

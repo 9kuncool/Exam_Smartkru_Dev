@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 
+import { MOCK_CREATE_CLASSROOM_INITIAL } from '@/data_mock/classrooms.mock';
 import { ClassroomForm } from '@/features/classroom/classroom-form';
 import { useClassrooms } from '@/features/classroom/classroom-store';
 import type { ClassroomInput } from '@/features/classroom/types';
@@ -18,16 +19,8 @@ export default function CreateClassroomScreen() {
     <ClassroomForm
       mode="create"
       initialValues={{
-        advisorName: '',
-        grade: '4',
-        room: '2',
-        students: [
-          {
-            id: 'stu-initial-1',
-            studentCode: '20202448',
-            fullName: 'โพก้า ซัง',
-          },
-        ],
+        ...MOCK_CREATE_CLASSROOM_INITIAL,
+        students: MOCK_CREATE_CLASSROOM_INITIAL.students.map((s) => ({ ...s })),
       }}
       onSubmit={handleCreate}
     />

@@ -3,12 +3,13 @@ import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, Text, TextInput, View } from 'react-native';
 
+import { MOCK_EXAM_YEAR_OPTIONS } from '@/data_mock/exams.mock';
 import { useExams } from '@/features/exam/exam-store';
 import { formatClassroomLabels, type Exam } from '@/features/exam/types';
 import { ExamColors } from '@/styles/exam/colors';
 import { examListStyles as styles } from '@/styles/exam/list.styles';
 
-const YEAR_OPTIONS = ['2569', '2568', '2567', 'ทั้งหมด'];
+const YEAR_OPTIONS = MOCK_EXAM_YEAR_OPTIONS;
 
 export function ExamListView() {
   const { exams, isLoading, refreshExams } = useExams();

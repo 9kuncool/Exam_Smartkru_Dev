@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 
+import { MOCK_CREATE_EXAM_INITIAL } from '@/data_mock/exams.mock';
 import { ExamForm } from '@/features/exam/exam-form';
 import { useExams } from '@/features/exam/exam-store';
 import type { ExamInput } from '@/features/exam/types';
@@ -36,22 +37,9 @@ export default function CreateExamScreen() {
               questions: sourceExam.questions.map((q) => ({ ...q })),
             }
           : {
-              year: '2569',
-              subjectCode: '020213',
-              subjectName: 'ภาษาไทย',
-              teacherName: '',
-              classroomLabels: ['4/2'],
-              questionCount: 5,
-              examDate: '',
-              examTime: '',
-              choiceFormat: 'ก ข ค ง',
-              questions: [
-                { number: 1, correctChoice: 'ข', score: 1 },
-                { number: 2, correctChoice: 'ก', score: 1 },
-                { number: 3, correctChoice: 'ก', score: 1 },
-                { number: 4, correctChoice: 'ก', score: 1 },
-                { number: 5, correctChoice: 'ก', score: 1 },
-              ],
+              ...MOCK_CREATE_EXAM_INITIAL,
+              classroomLabels: [...MOCK_CREATE_EXAM_INITIAL.classroomLabels],
+              questions: MOCK_CREATE_EXAM_INITIAL.questions.map((q) => ({ ...q })),
             }
       }
       onSubmit={handleSubmit}

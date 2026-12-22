@@ -65,11 +65,11 @@ export default function ExamDetailScreen() {
   };
 
   const handleViewStudentScores = () => {
-    // TODO(API): นำทางไปยังหน้าดูคะแนนนักเรียนของข้อสอบชุดนี้เมื่อสร้างหน้าเสร็จ
-    Alert.alert(
-      'ดูคะแนนนักเรียน',
-      `ยังไม่ได้เชื่อมต่อหน้าคะแนนนักเรียนสำหรับ ${exam.subjectCode} ${formatClassroomLabels(exam.classroomLabels)}`
-    );
+    router.push({ pathname: '/exam/scores/[id]', params: { id: exam.id } });
+  };
+
+  const handleCheckExam = () => {
+    router.push({ pathname: '/exam/scan', params: { examId: exam.id } });
   };
 
   return (
@@ -193,6 +193,14 @@ export default function ExamDetailScreen() {
               </View>
             </View>
           </View>
+        </View>
+
+        <View style={styles.checkExamRow}>
+          <Pressable
+            onPress={handleCheckExam}
+            style={({ pressed }) => [styles.checkExamButton, pressed && styles.pressed]}>
+            <Text style={styles.checkExamButtonText}>ตรวจข้อสอบ</Text>
+          </Pressable>
         </View>
       </ScrollView>
     </SafeAreaView>

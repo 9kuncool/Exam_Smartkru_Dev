@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ClassroomListView } from '@/features/classroom/classroom-list-view';
 import { ClassroomTopNav, type ClassroomNavTab } from '@/features/classroom/top-nav';
 import { ExamListView } from '@/features/exam/exam-list-view';
-import { StudentPlaceholderView } from '@/features/student/student-placeholder-view';
+import { StudentListView } from '@/features/student/student-list-view';
 import { mainShellStyles as styles } from '@/styles/main/shell.styles';
 
 function parseInitialTab(tab?: string): ClassroomNavTab {
@@ -44,7 +44,7 @@ export default function MainShellScreen() {
           </View>
 
           <View style={[styles.panel, activeTab !== 'student' && styles.panelHidden]}>
-            <StudentPlaceholderView />
+            <StudentListView />
           </View>
         </View>
       </View>
