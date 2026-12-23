@@ -26,6 +26,12 @@
     "plugins": [
       "expo-router",
       [
+        "expo-camera",
+        {
+          "cameraPermission": "อนุญาตให้ $(PRODUCT_NAME) เข้าถึงกล้องเพื่อสแกนกระดาษคำตอบ"
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#208AEF",

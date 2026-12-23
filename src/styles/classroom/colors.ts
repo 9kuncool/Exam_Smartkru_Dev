@@ -5,6 +5,8 @@ export const ClassroomColors = {
   surface: '#CB6CE6',
   /** Accent purple for table header & outer input frame */
   surfaceAccent: '#C05CE0',
+  /** Active top navigation button purple-violet matching the prototype */
+  surfaceActive: '#8B5CFF',
   /** Light purple for subtle empty rows / inactive checkboxes */
   surfaceSoft: '#D78AF0',
   /** Pure white for input interiors, borders, and button text */

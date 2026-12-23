@@ -11,6 +11,7 @@ export default function EditClassroomScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { getClassroomById, updateClassroom } = useClassrooms();
 
+  // TODO(API): เมื่อเชื่อมต่อ API จริง ให้ดึงข้อมูลห้องเรียนจาก classroomApi.fetchClassroomById(id)
   const classroom = id ? getClassroomById(id) : undefined;
 
   if (!classroom) {
@@ -29,6 +30,7 @@ export default function EditClassroomScreen() {
   }
 
   const handleUpdate = (values: ClassroomInput) => {
+    // TODO(API): เปลี่ยนเป็น async แล้วเรียก await classroomApi.updateClassroom(classroom.id, values)
     updateClassroom(classroom.id, values);
     router.back();
   };
