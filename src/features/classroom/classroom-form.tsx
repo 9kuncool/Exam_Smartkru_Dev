@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -16,8 +17,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   CUSTOM_CLASSROOM_SLOT,
-  DEFAULT_CLASSROOM_OPTIONS,
+  createClassroomOption,
   formatClassroomLabel,
+  getClassroomOptionsWithCustom,
 } from '@/constants/classrooms';
 import { ClassroomColors } from '@/styles/classroom/colors';
 import { classroomFormStyles as styles } from '@/styles/classroom/form.styles';
@@ -48,13 +50,68 @@ export function ClassroomForm({
   const [advisorName, setAdvisorName] = useState(initialValues?.advisorName ?? '');
   const [grade, setGrade] = useState(initialValues?.grade ?? '1');
   const [room, setRoom] = useState(initialValues?.room ?? '1');
-  const [isCustomSelected, setIsCustomSelected] = useState(() => {
-    const initialLabel = formatClassroomLabel(
-      initialValues?.grade ?? '1',
-      initialValues?.room ?? '1'
-    );
-    return !DEFAULT_CLASSROOM_OPTIONS.some((opt) => opt.label === initialLabel);
-  });
+  const [showClassroomPicker, setShowClassroomPicker] = useState(false);
+  const [customGradeInput, setCustomGradeInput] = useState('');
+  const [customRoomInput, setCustomRoomInput] = useState('');
+  const [customClassroomError, setCustomClassroomError] = useState<string | null>(null);
+
+  const selectedClassroomLabel =
+    grade.trim() && room.trim() ? formatClassroomLabel(grade, room) : '';
+
+  const classroomOptions = useMemo(
+    () =>
+      getClassroomOptionsWithCustom(
+        initialValues?.grade && initialValues?.room
+          ? [{ grade: initialValues.grade, room: initialValues.room }]
+          : []
+      ),
+    [initialValues?.grade, initialValues?.room]
+  );
+
+  const handleSelectClassroom = (nextGrade: string, nextRoom: string) => {
+    setGrade(nextGrade);
+    setRoom(nextRoom);
+  };
+
+  const handleClearClassroom = () => {
+    setGrade('');
+    setRoom('');
+  };
+
+  const handleConfirmClassroomPicker = () => {
+    const trimmedGrade = customGradeInput.trim();
+    const trimmedRoom = customRoomInput.trim();
+    if (!trimmedGrade && !trimmedRoom) {
+      setCustomClassroomError(null);
+      setShowClassroomPicker(false);
+      return;
+    }
+
+    if (!trimmedGrade || !trimmedRoom) {
+      setCustomClassroomError('กรุณากรอกทั้งชั้นและห้อง');
+      return;
+    }
+
+    const gradeNum = Number.parseInt(trimmedGrade, 10);
+    const roomNum = Number.parseInt(trimmedRoom, 10);
+    if (
+      Number.isNaN(gradeNum) ||
+      Number.isNaN(roomNum) ||
+      gradeNum <= 0 ||
+      roomNum <= 0
+    ) {
+      setCustomClassroomError('กรุณากรอกชั้นและห้องเป็นตัวเลขมากกว่า 0');
+      return;
+    }
+
+    const customOption = createClassroomOption(gradeNum, roomNum);
+    setCustomClassroomError(null);
+    setGrade(customOption.grade);
+    setRoom(customOption.room);
+    setCustomGradeInput('');
+    setCustomRoomInput('');
+    setShowClassroomPicker(false);
+  };
   const [studentInput, setStudentInput] = useState('');
   const [searchResults, setSearchResults] = useState<Student[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -231,97 +288,51 @@ export function ClassroomForm({
           </View>
 
           <View style={styles.fieldGroup}>
-            <Text style={styles.label}>เลือกห้องเรียนด่วนหรือกำหนดเอง</Text>
-            <View style={styles.presetRow}>
-              {DEFAULT_CLASSROOM_OPTIONS.map((option) => {
-                const isActive =
-                  !isCustomSelected &&
-                  grade.trim() === option.grade &&
-                  room.trim() === option.room;
-                return (
-                  <Pressable
-                    key={option.id}
-                    onPress={() => {
-                      setIsCustomSelected(false);
-                      setGrade(option.grade);
-                      setRoom(option.room);
-                    }}
-                    style={({ pressed }) => [
-                      styles.presetChip,
-                      isActive && styles.presetChipActive,
-                      pressed && styles.pressed,
-                    ]}>
-                    <Text
-                      style={[
-                        styles.presetChipText,
-                        isActive && styles.presetChipTextActive,
+            <Text style={styles.label}>ห้องเรียน</Text>
+            <Pressable
+              onPress={() => setShowClassroomPicker(true)}
+              style={({ pressed }) => [styles.inputFrame, pressed && styles.pressed]}>
+              <View style={styles.selectInner}>
+                {selectedClassroomLabel ? (
+                  <View style={styles.selectedChip}>
+                    <Text style={styles.selectedChipText}>ม.{selectedClassroomLabel}</Text>
+                    <Pressable
+                      onPress={(event) => {
+                        event.stopPropagation();
+                        handleClearClassroom();
+                      }}
+                      hitSlop={6}
+                      accessibilityLabel={`ลบห้อง ม.${selectedClassroomLabel}`}
+                      accessibilityRole="button"
+                      style={({ pressed }) => [
+                        styles.selectedChipRemove,
+                        pressed && styles.pressed,
                       ]}>
-                      {option.displayName}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-
-              <Pressable
-                onPress={() => setIsCustomSelected(true)}
-                style={({ pressed }) => [
-                  styles.presetChip,
-                  isCustomSelected && styles.presetChipActive,
-                  pressed && styles.pressed,
-                ]}>
-                <Text
-                  style={[
-                    styles.presetChipText,
-                    isCustomSelected && styles.presetChipTextActive,
-                  ]}>
-                  {CUSTOM_CLASSROOM_SLOT.label}
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-
-          <View style={styles.twoColumnRow}>
-            <View style={styles.halfColumn}>
-              <Text style={styles.label}>ชั้นเรียน</Text>
-              <View style={styles.inputFrame}>
-                <TextInput
-                  style={[styles.textInput, styles.centeredInput]}
-                  value={grade}
-                  onChangeText={(text) => {
-                    setGrade(text);
-                    const label = formatClassroomLabel(text, room);
-                    setIsCustomSelected(
-                      !DEFAULT_CLASSROOM_OPTIONS.some((opt) => opt.label === label)
-                    );
+                      <SymbolView
+                        name={{
+                          ios: 'xmark',
+                          android: 'close',
+                          web: 'close',
+                        }}
+                        size={12}
+                        tintColor={ClassroomColors.textPrimary}
+                      />
+                    </Pressable>
+                  </View>
+                ) : (
+                  <Text style={styles.placeholderText}>เลือกห้องเรียน</Text>
+                )}
+                <SymbolView
+                  name={{
+                    ios: 'chevron.down',
+                    android: 'keyboard_arrow_down',
+                    web: 'keyboard_arrow_down',
                   }}
-                  placeholder="4"
-                  placeholderTextColor={ClassroomColors.textSecondary}
-                  keyboardType="number-pad"
-                  maxLength={2}
+                  size={16}
+                  tintColor={ClassroomColors.textPrimary}
                 />
               </View>
-            </View>
-
-            <View style={styles.halfColumn}>
-              <Text style={styles.label}>ห้องเรียน</Text>
-              <View style={styles.inputFrame}>
-                <TextInput
-                  style={[styles.textInput, styles.centeredInput]}
-                  value={room}
-                  onChangeText={(text) => {
-                    setRoom(text);
-                    const label = formatClassroomLabel(grade, text);
-                    setIsCustomSelected(
-                      !DEFAULT_CLASSROOM_OPTIONS.some((opt) => opt.label === label)
-                    );
-                  }}
-                  placeholder="2"
-                  placeholderTextColor={ClassroomColors.textSecondary}
-                  keyboardType="number-pad"
-                  maxLength={2}
-                />
-              </View>
-            </View>
+            </Pressable>
           </View>
 
           <View style={styles.fieldGroup}>
@@ -485,6 +496,99 @@ export function ClassroomForm({
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      {/* Classroom Single-Select Picker Modal */}
+      <Modal
+        visible={showClassroomPicker}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowClassroomPicker(false)}>
+        <Pressable
+          style={styles.modalBackdrop}
+          onPress={() => setShowClassroomPicker(false)}>
+          <Pressable style={styles.modalCard} onPress={() => undefined}>
+            <Text style={styles.modalTitle}>เลือกห้องเรียน</Text>
+            <ScrollView
+              style={styles.modalOptionsScroll}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled">
+              {classroomOptions.map((option) => {
+                const isSelected = selectedClassroomLabel === option.label;
+                return (
+                  <Pressable
+                    key={option.id}
+                    onPress={() => handleSelectClassroom(option.grade, option.room)}
+                    style={({ pressed }) => [
+                      styles.modalOptionRow,
+                      isSelected && styles.modalOptionActive,
+                      pressed && styles.pressed,
+                    ]}>
+                    <Text style={styles.modalOptionText}>{option.displayName}</Text>
+                    <View
+                      style={[
+                        styles.modalCheckbox,
+                        isSelected && styles.modalCheckboxChecked,
+                      ]}>
+                      {isSelected ? (
+                        <SymbolView
+                          name={{ ios: 'checkmark', android: 'check', web: 'check' }}
+                          size={14}
+                          tintColor={ClassroomColors.white}
+                        />
+                      ) : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            <View style={styles.modalCustomSection}>
+              <Text style={styles.modalCustomLabel}>{CUSTOM_CLASSROOM_SLOT.label}</Text>
+              <View style={styles.modalCustomSplitRow}>
+                <TextInput
+                  style={styles.modalCustomInput}
+                  value={customGradeInput}
+                  onChangeText={(text) => {
+                    setCustomGradeInput(text.replace(/\D/g, ''));
+                    if (customClassroomError) setCustomClassroomError(null);
+                  }}
+                  placeholder="ชั้น"
+                  placeholderTextColor="#9CA3AF"
+                  keyboardType="number-pad"
+                  inputMode="numeric"
+                  maxLength={2}
+                  returnKeyType="next"
+                />
+                <Text style={styles.modalCustomSlash}>/</Text>
+                <TextInput
+                  style={styles.modalCustomInput}
+                  value={customRoomInput}
+                  onChangeText={(text) => {
+                    setCustomRoomInput(text.replace(/\D/g, ''));
+                    if (customClassroomError) setCustomClassroomError(null);
+                  }}
+                  placeholder="ห้อง"
+                  placeholderTextColor="#9CA3AF"
+                  keyboardType="number-pad"
+                  inputMode="numeric"
+                  maxLength={2}
+                  returnKeyType="done"
+                  onSubmitEditing={handleConfirmClassroomPicker}
+                />
+              </View>
+              {customClassroomError ? (
+                <Text style={styles.modalCustomError}>{customClassroomError}</Text>
+              ) : null}
+            </View>
+
+            <Pressable
+              onPress={handleConfirmClassroomPicker}
+              style={({ pressed }) => [styles.modalDoneButton, pressed && styles.pressed]}>
+              <Text style={styles.modalDoneButtonText}>ตกลง</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 }

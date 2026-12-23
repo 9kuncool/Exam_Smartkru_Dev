@@ -130,7 +130,7 @@ export function ClassroomListView() {
               <SymbolView
                 name={{ ios: 'magnifyingglass', android: 'search_off', web: 'search_off' }}
                 size={28}
-                tintColor={ClassroomColors.white}
+                tintColor={ClassroomColors.textSecondary}
               />
               <Text style={styles.emptyStateText}>ไม่พบห้องเรียนที่ค้นหา</Text>
             </View>

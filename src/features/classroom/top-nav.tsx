@@ -54,7 +54,7 @@ export function ClassroomTopNav({ activeTab, onSelectTab }: ClassroomTopNavProps
               isActive && styles.buttonActive,
               pressed && styles.buttonPressed,
             ]}>
-            <Text style={styles.buttonText}>{item.label}</Text>
+            <Text style={[styles.buttonText, isActive && styles.buttonTextActive]}>{item.label}</Text>
           </Pressable>
         );
       })}

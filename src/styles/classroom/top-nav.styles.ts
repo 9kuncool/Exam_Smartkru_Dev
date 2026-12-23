@@ -12,8 +12,10 @@ export const classroomTopNavStyles = StyleSheet.create({
   },
   button: {
     flex: 1,
-    backgroundColor: ClassroomColors.surface,
+    backgroundColor: ClassroomColors.white,
     borderRadius: 12,
+    borderWidth: 1,
+    borderColor: ClassroomColors.border,
     minHeight: 44,
     paddingHorizontal: 10,
     paddingVertical: 10,
@@ -21,19 +23,23 @@ export const classroomTopNavStyles = StyleSheet.create({
     justifyContent: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.06,
     shadowRadius: 2,
-    elevation: 2,
+    elevation: 1,
   },
   buttonActive: {
-    backgroundColor: ClassroomColors.surfaceActive,
+    backgroundColor: ClassroomColors.primary,
+    borderColor: ClassroomColors.primary,
   },
   buttonPressed: {
-    opacity: 0.82,
+    opacity: 0.85,
   },
   buttonText: {
-    color: ClassroomColors.white,
+    color: ClassroomColors.textPrimary,
     fontSize: 15,
     fontWeight: '700',
+  },
+  buttonTextActive: {
+    color: ClassroomColors.white,
   },
 });

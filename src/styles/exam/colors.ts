@@ -2,11 +2,11 @@ import { ClassroomColors } from '@/styles/classroom/colors';
 
 export const ExamColors = {
   ...ClassroomColors,
-  /** Highlighted correct choice bubble matching the prototype */
-  choiceActive: '#2CE5E5',
-  /** Unselected choice bubble inside the purple card */
-  choiceIdle: '#E3A4F5',
-  /** Subtle disabled frame overlay for read-only fields during duplicate mode */
-  disabledBg: '#EFE6F3',
-  disabledText: '#6F5D75',
+  /** Highlighted correct choice bubble matching the SmartKru blue theme */
+  choiceActive: '#0070F2',
+  /** Unselected choice bubble inside the white card */
+  choiceIdle: '#E1F4FF',
+  /** Neutral disabled background for read-only fields during duplicate mode */
+  disabledBg: '#EBEBEB',
+  disabledText: '#6B7280',
 } as const;

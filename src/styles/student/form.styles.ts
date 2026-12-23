@@ -46,7 +46,7 @@ export const studentFormStyles = StyleSheet.create({
     gap: 8,
   },
   primaryButton: {
-    backgroundColor: StudentColors.surface,
+    backgroundColor: StudentColors.primary,
     borderRadius: 12,
     paddingHorizontal: 16,
     minHeight: 40,
@@ -82,9 +82,11 @@ export const studentFormStyles = StyleSheet.create({
     marginLeft: 6,
   },
   inputFrame: {
-    backgroundColor: StudentColors.surface,
-    borderRadius: 18,
-    padding: 8,
+    backgroundColor: StudentColors.white,
+    borderWidth: 1,
+    borderColor: StudentColors.border,
+    borderRadius: 14,
+    padding: 4,
   },
   textInput: {
     backgroundColor: StudentColors.white,

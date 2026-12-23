@@ -50,7 +50,7 @@ export const studentDetailStyles = StyleSheet.create({
     gap: 10,
   },
   actionButton: {
-    backgroundColor: StudentColors.surface,
+    backgroundColor: StudentColors.primary,
     borderRadius: 10,
     paddingHorizontal: 16,
     minHeight: 38,
@@ -91,11 +91,16 @@ export const studentDetailStyles = StyleSheet.create({
   scoreCard: {
     flex: 1,
     backgroundColor: StudentColors.surface,
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: StudentColors.scoreCardBorder,
     borderRadius: 14,
     paddingVertical: 14,
     paddingHorizontal: 14,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.06,
+    shadowRadius: 3,
+    elevation: 1,
   },
   tableHeader: {
     flexDirection: 'row',
@@ -154,7 +159,7 @@ export const studentDetailStyles = StyleSheet.create({
   emptyStateText: {
     fontSize: 15,
     fontWeight: '600',
-    color: StudentColors.white,
+    color: StudentColors.textSecondary,
     textAlign: 'center',
   },
   notFoundContainer: {

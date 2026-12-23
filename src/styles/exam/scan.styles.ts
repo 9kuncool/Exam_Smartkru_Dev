@@ -37,7 +37,7 @@ export const examScanStyles = StyleSheet.create({
     lineHeight: 21,
   },
   permissionButton: {
-    backgroundColor: ExamColors.surface,
+    backgroundColor: ExamColors.primary,
     borderRadius: 12,
     paddingHorizontal: 24,
     paddingVertical: 12,
@@ -110,7 +110,7 @@ export const examScanStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(26, 17, 29, 0.62)',
+    backgroundColor: 'rgba(17, 24, 39, 0.62)',
     borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 8,
@@ -143,7 +143,7 @@ export const examScanStyles = StyleSheet.create({
   doneButton: {
     width: '100%',
     maxWidth: 320,
-    backgroundColor: ExamColors.surface,
+    backgroundColor: ExamColors.primary,
     borderRadius: 14,
     paddingVertical: 13,
     minHeight: 48,

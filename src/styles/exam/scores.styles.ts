@@ -50,7 +50,7 @@ export const examScoresStyles = StyleSheet.create({
     gap: 10,
   },
   actionButton: {
-    backgroundColor: ExamColors.surface,
+    backgroundColor: ExamColors.primary,
     borderRadius: 10,
     paddingHorizontal: 16,
     minHeight: 38,
@@ -102,7 +102,9 @@ export const examScoresStyles = StyleSheet.create({
     gap: 6,
   },
   filterChip: {
-    backgroundColor: ExamColors.surface,
+    backgroundColor: ExamColors.white,
+    borderWidth: 1,
+    borderColor: ExamColors.border,
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 5,
@@ -111,11 +113,15 @@ export const examScoresStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   filterChipActive: {
-    backgroundColor: ExamColors.surfaceActive,
+    backgroundColor: ExamColors.primary,
+    borderColor: ExamColors.primary,
   },
   filterChipText: {
     fontSize: 12,
     fontWeight: '700',
+    color: ExamColors.textPrimary,
+  },
+  filterChipTextActive: {
     color: ExamColors.white,
   },
   exportRow: {
@@ -160,15 +166,17 @@ export const examScoresStyles = StyleSheet.create({
   scoreCard: {
     flex: 1,
     backgroundColor: ExamColors.surface,
-    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: ExamColors.border,
+    borderRadius: 16,
     paddingVertical: 14,
     paddingHorizontal: 14,
     marginBottom: 14,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
+    shadowOpacity: 0.06,
     shadowRadius: 3,
-    elevation: 2,
+    elevation: 1,
   },
   tableHeader: {
     flexDirection: 'row',
@@ -227,23 +235,25 @@ export const examScoresStyles = StyleSheet.create({
   emptyStateText: {
     fontSize: 15,
     fontWeight: '600',
-    color: ExamColors.white,
+    color: ExamColors.textSecondary,
     textAlign: 'center',
   },
   statsPill: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    backgroundColor: ExamColors.surface,
+    backgroundColor: ExamColors.white,
+    borderWidth: 1,
+    borderColor: ExamColors.border,
     borderRadius: 999,
     paddingVertical: 14,
     paddingHorizontal: 18,
     minHeight: 48,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.06,
     shadowRadius: 2,
-    elevation: 2,
+    elevation: 1,
   },
   statsText: {
     fontSize: 14,
@@ -325,7 +335,7 @@ export const examScoresStyles = StyleSheet.create({
   answerCorrectTag: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#0D7A5F',
+    color: ExamColors.successDark,
   },
   answerWrongTag: {
     fontSize: 12,
@@ -333,7 +343,7 @@ export const examScoresStyles = StyleSheet.create({
     color: ExamColors.danger,
   },
   modalCloseButton: {
-    backgroundColor: ExamColors.surface,
+    backgroundColor: ExamColors.primary,
     borderRadius: 12,
     paddingVertical: 10,
     alignItems: 'center',
