@@ -15,6 +15,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
+  DEFAULT_SUBJECT_OPTIONS,
+  getSubjectOptionsWithCustom,
+} from '@/constants/subjects';
+import {
   CUSTOM_CLASSROOM_SLOT,
   createClassroomOption,
   getClassroomOptionsWithCustom,
@@ -88,8 +92,46 @@ export function ExamForm({
   }, [classrooms, initialValues?.classroomLabels]);
 
   const [teacherName, setTeacherName] = useState(initialValues?.teacherName ?? '');
-  const [subjectCode, setSubjectCode] = useState(initialValues?.subjectCode ?? '020213');
-  const [subjectName, setSubjectName] = useState(initialValues?.subjectName ?? 'ภาษาไทย');
+  const [subjectCode, setSubjectCode] = useState(
+    initialValues?.subjectCode ?? DEFAULT_SUBJECT_OPTIONS[0].code
+  );
+  const [subjectName, setSubjectName] = useState(
+    initialValues?.subjectName ?? DEFAULT_SUBJECT_OPTIONS[0].name
+  );
+  const [showSubjectPicker, setShowSubjectPicker] = useState(false);
+  const [subjectSearchQuery, setSubjectSearchQuery] = useState('');
+
+  const subjectOptions = useMemo(
+    () =>
+      getSubjectOptionsWithCustom(
+        initialValues?.subjectCode && initialValues?.subjectName
+          ? [{ code: initialValues.subjectCode, name: initialValues.subjectName }]
+          : []
+      ),
+    [initialValues?.subjectCode, initialValues?.subjectName]
+  );
+
+  const filteredSubjectOptions = useMemo(() => {
+    const query = subjectSearchQuery.trim().toLowerCase();
+    if (!query) return subjectOptions;
+    return subjectOptions.filter(
+      (opt) =>
+        opt.code.toLowerCase().includes(query) ||
+        opt.name.toLowerCase().includes(query) ||
+        opt.displayName.toLowerCase().includes(query)
+    );
+  }, [subjectOptions, subjectSearchQuery]);
+
+  const handleCloseSubjectPicker = () => {
+    setSubjectSearchQuery('');
+    setShowSubjectPicker(false);
+  };
+
+  const handleSelectSubject = (code: string, name: string) => {
+    setSubjectCode(code);
+    setSubjectName(name);
+    handleCloseSubjectPicker();
+  };
   const [classroomLabels, setClassroomLabels] = useState<string[]>(
     initialValues?.classroomLabels?.length
       ? initialValues.classroomLabels
@@ -314,30 +356,76 @@ export function ExamForm({
           <View style={styles.twoColumnRow}>
             <View style={styles.colFlex1}>
               <Text style={styles.label}>รหัสวิชา</Text>
-              <View style={styles.inputFrame}>
-                <TextInput
-                  style={[styles.textInput, isDuplicate && styles.textInputDisabled]}
-                  value={subjectCode}
-                  onChangeText={setSubjectCode}
-                  editable={!isDuplicate}
-                  placeholder="020213"
-                  placeholderTextColor={ExamColors.textSecondary}
-                />
-              </View>
+              <Pressable
+                onPress={() => !isDuplicate && setShowSubjectPicker(true)}
+                disabled={isDuplicate}
+                style={({ pressed }) => [
+                  styles.inputFrame,
+                  pressed && !isDuplicate && styles.pressed,
+                ]}>
+                <View
+                  style={[
+                    styles.dropdownInner,
+                    isDuplicate && styles.dropdownInnerDisabled,
+                  ]}>
+                  <Text
+                    style={[
+                      styles.dropdownText,
+                      isDuplicate && styles.dropdownTextDisabled,
+                    ]}
+                    numberOfLines={1}>
+                    {subjectCode || 'เลือกรหัส'}
+                  </Text>
+                  <SymbolView
+                    name={{
+                      ios: 'chevron.down',
+                      android: 'keyboard_arrow_down',
+                      web: 'keyboard_arrow_down',
+                    }}
+                    size={16}
+                    tintColor={
+                      isDuplicate ? ExamColors.disabledText : ExamColors.textPrimary
+                    }
+                  />
+                </View>
+              </Pressable>
             </View>
 
             <View style={styles.colFlex15}>
               <Text style={styles.label}>ชื่อวิชา</Text>
-              <View style={styles.inputFrame}>
-                <TextInput
-                  style={[styles.textInput, isDuplicate && styles.textInputDisabled]}
-                  value={subjectName}
-                  onChangeText={setSubjectName}
-                  editable={!isDuplicate}
-                  placeholder="ภาษาไทย"
-                  placeholderTextColor={ExamColors.textSecondary}
-                />
-              </View>
+              <Pressable
+                onPress={() => !isDuplicate && setShowSubjectPicker(true)}
+                disabled={isDuplicate}
+                style={({ pressed }) => [
+                  styles.inputFrame,
+                  pressed && !isDuplicate && styles.pressed,
+                ]}>
+                <View
+                  style={[
+                    styles.dropdownInner,
+                    isDuplicate && styles.dropdownInnerDisabled,
+                  ]}>
+                  <Text
+                    style={[
+                      styles.dropdownText,
+                      isDuplicate && styles.dropdownTextDisabled,
+                    ]}
+                    numberOfLines={1}>
+                    {subjectName || 'เลือกวิชา'}
+                  </Text>
+                  <SymbolView
+                    name={{
+                      ios: 'chevron.down',
+                      android: 'keyboard_arrow_down',
+                      web: 'keyboard_arrow_down',
+                    }}
+                    size={16}
+                    tintColor={
+                      isDuplicate ? ExamColors.disabledText : ExamColors.textPrimary
+                    }
+                  />
+                </View>
+              </Pressable>
             </View>
           </View>
 
@@ -584,6 +672,75 @@ export function ExamForm({
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      {/* Subject Picker Modal */}
+      <Modal
+        visible={showSubjectPicker}
+        transparent
+        animationType="fade"
+        onRequestClose={handleCloseSubjectPicker}>
+        <Pressable
+          style={styles.modalBackdrop}
+          onPress={handleCloseSubjectPicker}>
+          <Pressable style={styles.modalCard} onPress={() => undefined}>
+            <Text style={styles.modalTitle}>เลือกวิชา</Text>
+            <TextInput
+              style={styles.modalSearchInput}
+              value={subjectSearchQuery}
+              onChangeText={setSubjectSearchQuery}
+              placeholder="ค้นหารหัสวิชา หรือชื่อวิชา"
+              placeholderTextColor="#9CA3AF"
+              returnKeyType="search"
+              autoCorrect={false}
+            />
+            <ScrollView
+              style={styles.modalOptionsScroll}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled">
+              {filteredSubjectOptions.length === 0 ? (
+                <Text style={styles.modalEmptyText}>ไม่พบรายวิชาที่ค้นหา</Text>
+              ) : (
+                filteredSubjectOptions.map((option) => {
+                  const isSelected =
+                    subjectCode.trim() === option.code &&
+                    subjectName.trim() === option.name;
+                  return (
+                    <Pressable
+                      key={option.id}
+                      onPress={() => handleSelectSubject(option.code, option.name)}
+                      style={({ pressed }) => [
+                        styles.modalOptionRow,
+                        isSelected && styles.modalOptionActive,
+                        pressed && styles.pressed,
+                      ]}>
+                      <Text style={styles.modalOptionText}>{option.displayName}</Text>
+                      <View
+                        style={[
+                          styles.modalCheckbox,
+                          isSelected && styles.modalCheckboxChecked,
+                        ]}>
+                        {isSelected ? (
+                          <SymbolView
+                            name={{ ios: 'checkmark', android: 'check', web: 'check' }}
+                            size={14}
+                            tintColor={ExamColors.white}
+                          />
+                        ) : null}
+                      </View>
+                    </Pressable>
+                  );
+                })
+              )}
+            </ScrollView>
+
+            <Pressable
+              onPress={handleCloseSubjectPicker}
+              style={({ pressed }) => [styles.modalDoneButton, pressed && styles.pressed]}>
+              <Text style={styles.modalDoneButtonText}>ปิด</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       {/* Classroom Multi-Select Picker Modal */}
       <Modal

@@ -369,6 +369,24 @@ export const examFormStyles = StyleSheet.create({
   modalOptionsScroll: {
     maxHeight: 260,
   },
+  modalSearchInput: {
+    backgroundColor: ExamColors.white,
+    borderWidth: 1.5,
+    borderColor: ExamColors.surface,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: Platform.select({ ios: 8, android: 6, web: 7 }),
+    fontSize: 14,
+    color: ExamColors.textPrimary,
+    minHeight: 38,
+    marginBottom: 4,
+  },
+  modalEmptyText: {
+    fontSize: 14,
+    color: ExamColors.textSecondary,
+    textAlign: 'center',
+    paddingVertical: 18,
+  },
   modalCustomSection: {
     marginTop: 8,
     paddingTop: 10,

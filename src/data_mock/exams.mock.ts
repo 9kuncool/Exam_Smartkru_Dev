@@ -1,3 +1,4 @@
+import { DEFAULT_SUBJECT_OPTIONS } from '@/constants/subjects';
 import type { Exam, ExamInput, ExamQuestion } from '@/features/exam/types';
 
 function buildSampleQuestions(count: number, answers: string[]): ExamQuestion[] {
@@ -15,8 +16,8 @@ export const MOCK_EXAMS: Exam[] = [
   {
     id: 'exam-020213-4-2',
     year: '2569',
-    subjectCode: '020213',
-    subjectName: 'ภาษาไทย',
+    subjectCode: DEFAULT_SUBJECT_OPTIONS[0].code,
+    subjectName: DEFAULT_SUBJECT_OPTIONS[0].name,
     teacherName: 'สมหมาย ยินดี',
     classroomLabels: ['4/2'],
     questionCount: 5,
@@ -28,8 +29,8 @@ export const MOCK_EXAMS: Exam[] = [
   {
     id: 'exam-020214-2-2',
     year: '2569',
-    subjectCode: '020214',
-    subjectName: 'วิทยาศาสตร์',
+    subjectCode: DEFAULT_SUBJECT_OPTIONS[1].code,
+    subjectName: DEFAULT_SUBJECT_OPTIONS[1].name,
     teacherName: 'วิภาดา รักษ์เรียน',
     classroomLabels: ['2/2'],
     questionCount: 5,
@@ -41,8 +42,8 @@ export const MOCK_EXAMS: Exam[] = [
   {
     id: 'exam-020215-5-1',
     year: '2568',
-    subjectCode: '020215',
-    subjectName: 'คณิตศาสตร์',
+    subjectCode: DEFAULT_SUBJECT_OPTIONS[2].code,
+    subjectName: DEFAULT_SUBJECT_OPTIONS[2].name,
     teacherName: 'ประเสริฐ มั่นคง',
     classroomLabels: ['5/1', '6/3'],
     questionCount: 5,
@@ -54,8 +55,8 @@ export const MOCK_EXAMS: Exam[] = [
   {
     id: 'exam-020216-6-3',
     year: '2567',
-    subjectCode: '020216',
-    subjectName: 'ภาษาอังกฤษ',
+    subjectCode: DEFAULT_SUBJECT_OPTIONS[3].code,
+    subjectName: DEFAULT_SUBJECT_OPTIONS[3].name,
     teacherName: 'กานต์พิชชา ใจงาม',
     classroomLabels: ['6/3'],
     questionCount: 5,
@@ -69,8 +70,8 @@ export const MOCK_EXAMS: Exam[] = [
 // ค่าเริ่มต้นสำหรับหน้าสร้างข้อสอบ (src/app/exam/create.tsx)
 export const MOCK_CREATE_EXAM_INITIAL: ExamInput = {
   year: '2569',
-  subjectCode: '020213',
-  subjectName: 'ภาษาไทย',
+  subjectCode: DEFAULT_SUBJECT_OPTIONS[0].code,
+  subjectName: DEFAULT_SUBJECT_OPTIONS[0].name,
   teacherName: '',
   classroomLabels: ['1/1'],
   questionCount: 5,
