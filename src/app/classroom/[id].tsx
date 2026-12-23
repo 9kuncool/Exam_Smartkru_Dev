@@ -14,11 +14,12 @@ export default function ClassroomDetailScreen() {
   const { getClassroomById, deleteClassroom } = useClassrooms();
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
 
+  // TODO(API): เมื่อเชื่อมต่อ API จริง ให้ดึงข้อมูลห้องเรียนล่าสุดจาก classroomApi.fetchClassroomById(id)
   const classroom = id ? getClassroomById(id) : undefined;
 
   if (!classroom) {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
         <View style={styles.notFoundContainer}>
           <Text style={styles.notFoundText}>ไม่พบข้อมูลห้องเรียน</Text>
           <Pressable
@@ -46,16 +47,21 @@ export default function ClassroomDetailScreen() {
           style: 'destructive',
           onPress: () => {
             deleteClassroom(classroom.id);
-            router.replace('/classroom');
+            router.replace({ pathname: '/', params: { tab: 'classroom' } });
           },
         },
       ]
     );
   };
 
+  const handleOpenStudentDetail = (student: Student) => {
+    // TODO(API): หากต้องดูข้อมูลเพิ่มเติมของนักเรียน ให้เรียก classroomApi.fetchStudentById(student.id)
+    setSelectedStudent(student);
+  };
+
   const renderStudentRow = ({ item }: { item: Student }) => (
     <Pressable
-      onPress={() => setSelectedStudent(item)}
+      onPress={() => handleOpenStudentDetail(item)}
       style={({ pressed }) => [styles.tableRow, pressed && styles.tableRowPressed]}>
       <View style={styles.colCode}>
         <Text style={styles.cellCodeText} numberOfLines={1}>
@@ -71,7 +77,7 @@ export default function ClassroomDetailScreen() {
 
       <View style={styles.colAction}>
         <Pressable
-          onPress={() => setSelectedStudent(item)}
+          onPress={() => handleOpenStudentDetail(item)}
           accessibilityLabel={`ดูรายละเอียด ${item.fullName}`}
           style={({ pressed }) => [styles.viewIconButton, pressed && styles.pressed]}>
           <SymbolView
@@ -85,7 +91,7 @@ export default function ClassroomDetailScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
       <View style={styles.container}>
         <Pressable
           onPress={() => router.back()}
@@ -137,6 +143,12 @@ export default function ClassroomDetailScreen() {
         </View>
 
         <View style={styles.tableWrapper}>
+          <View pointerEvents="none" style={styles.verticalGridOverlay}>
+            <View style={styles.gridColCode} />
+            <View style={styles.gridColName} />
+            <View style={styles.gridColAction} />
+          </View>
+
           <View style={styles.tableHeader}>
             <View style={styles.colCode}>
               <Text style={styles.headerText}>รหัสนักเรียน</Text>

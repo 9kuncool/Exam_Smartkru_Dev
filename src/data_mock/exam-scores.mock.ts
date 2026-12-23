@@ -1,0 +1,191 @@
+export interface ExamStudentScore {
+  id: string;
+  examId: string;
+  studentId: string;
+  studentCode: string;
+  fullName: string;
+  classroomLabel: string;
+  score: number;
+  totalScore: number;
+  submittedAt: string;
+  answers: string[];
+}
+
+// TODO(API): ลบข้อมูลจำลองนี้เมื่อเชื่อมต่อหน้า "ดูคะแนนนักเรียน" กับ API จริง
+export const MOCK_EXAM_SCORES: ExamStudentScore[] = [
+  // 020213 ภาษาไทย ม.4/2 (เฉลย: ข ก ค ง ก)
+  {
+    id: 'score-1',
+    examId: 'exam-020213-4-2',
+    studentId: 'stu-1',
+    studentCode: '20202448',
+    fullName: 'นายโพก้า ซัง',
+    classroomLabel: '4/2',
+    score: 5,
+    totalScore: 5,
+    submittedAt: '15/05/2569 09:42',
+    answers: ['ข', 'ก', 'ค', 'ง', 'ก'],
+  },
+  {
+    id: 'score-2',
+    examId: 'exam-020213-4-2',
+    studentId: 'stu-2',
+    studentCode: '20202449',
+    fullName: 'นางสาวณัฐธิดา ใจดี',
+    classroomLabel: '4/2',
+    score: 4,
+    totalScore: 5,
+    submittedAt: '15/05/2569 09:48',
+    answers: ['ข', 'ก', 'ค', 'ก', 'ก'],
+  },
+  {
+    id: 'score-3',
+    examId: 'exam-020213-4-2',
+    studentId: 'stu-3',
+    studentCode: '20202450',
+    fullName: 'นายธนากร ศรีสุข',
+    classroomLabel: '4/2',
+    score: 3,
+    totalScore: 5,
+    submittedAt: '15/05/2569 09:55',
+    answers: ['ก', 'ก', 'ค', 'ง', 'ข'],
+  },
+  {
+    id: 'score-4',
+    examId: 'exam-020213-4-2',
+    studentId: 'stu-11',
+    studentCode: '20204220',
+    fullName: 'นางสาวสุภาพร บุญมี',
+    classroomLabel: '4/2',
+    score: 4,
+    totalScore: 5,
+    submittedAt: '15/05/2569 09:51',
+    answers: ['ข', 'ข', 'ค', 'ง', 'ก'],
+  },
+
+  // 020214 วิทยาศาสตร์ ม.2/2 (เฉลย: ค ง ข ก ค)
+  {
+    id: 'score-5',
+    examId: 'exam-020214-2-2',
+    studentId: 'stu-8',
+    studentCode: '20204217',
+    fullName: 'นายชนาธิป สายฝน',
+    classroomLabel: '2/2',
+    score: 4,
+    totalScore: 5,
+    submittedAt: '16/05/2569 11:12',
+    answers: ['ค', 'ง', 'ข', 'ข', 'ค'],
+  },
+  {
+    id: 'score-6',
+    examId: 'exam-020214-2-2',
+    studentId: 'stu-9',
+    studentCode: '20204218',
+    fullName: 'นางสาวพิมพ์ชนก แสงทอง',
+    classroomLabel: '2/2',
+    score: 5,
+    totalScore: 5,
+    submittedAt: '16/05/2569 11:20',
+    answers: ['ค', 'ง', 'ข', 'ก', 'ค'],
+  },
+  {
+    id: 'score-7',
+    examId: 'exam-020214-2-2',
+    studentId: 'stu-10',
+    studentCode: '20204219',
+    fullName: 'นายวรเมธ จันทร์เพ็ญ',
+    classroomLabel: '2/2',
+    score: 3,
+    totalScore: 5,
+    submittedAt: '16/05/2569 11:26',
+    answers: ['ค', 'ก', 'ข', 'ข', 'ค'],
+  },
+
+  // 020215 คณิตศาสตร์ ม.5/1, ม.6/3 (เฉลย: ง ข ก ค ง)
+  {
+    id: 'score-8',
+    examId: 'exam-020215-5-1',
+    studentId: 'stu-4',
+    studentCode: '20203101',
+    fullName: 'นายกิตติพงศ์ วัฒนา',
+    classroomLabel: '5/1',
+    score: 4,
+    totalScore: 5,
+    submittedAt: '20/02/2568 14:05',
+    answers: ['ง', 'ข', 'ก', 'ค', 'ก'],
+  },
+  {
+    id: 'score-9',
+    examId: 'exam-020215-5-1',
+    studentId: 'stu-5',
+    studentCode: '20203102',
+    fullName: 'นางสาวปิยะนุช แก้วใส',
+    classroomLabel: '5/1',
+    score: 5,
+    totalScore: 5,
+    submittedAt: '20/02/2568 14:11',
+    answers: ['ง', 'ข', 'ก', 'ค', 'ง'],
+  },
+  {
+    id: 'score-10',
+    examId: 'exam-020215-5-1',
+    studentId: 'stu-12',
+    studentCode: '20204221',
+    fullName: 'นายภาคภูมิ รัตนากร',
+    classroomLabel: '5/1',
+    score: 2,
+    totalScore: 5,
+    submittedAt: '20/02/2568 14:24',
+    answers: ['ก', 'ข', 'ค', 'ค', 'ก'],
+  },
+  {
+    id: 'score-11',
+    examId: 'exam-020215-5-1',
+    studentId: 'stu-6',
+    studentCode: '20204215',
+    fullName: 'นายศุภชัย พงษ์พานิช',
+    classroomLabel: '6/3',
+    score: 5,
+    totalScore: 5,
+    submittedAt: '20/02/2568 14:15',
+    answers: ['ง', 'ข', 'ก', 'ค', 'ง'],
+  },
+  {
+    id: 'score-12',
+    examId: 'exam-020215-5-1',
+    studentId: 'stu-7',
+    studentCode: '20204216',
+    fullName: 'นางสาวพรทิพย์ สมใจ',
+    classroomLabel: '6/3',
+    score: 3,
+    totalScore: 5,
+    submittedAt: '20/02/2568 14:28',
+    answers: ['ง', 'ก', 'ก', 'ค', 'ข'],
+  },
+
+  // 020216 ภาษาอังกฤษ ม.6/3 (เฉลย: A C B D A)
+  {
+    id: 'score-13',
+    examId: 'exam-020216-6-3',
+    studentId: 'stu-6',
+    studentCode: '20204215',
+    fullName: 'นายศุภชัย พงษ์พานิช',
+    classroomLabel: '6/3',
+    score: 5,
+    totalScore: 5,
+    submittedAt: '10/11/2567 09:14',
+    answers: ['A', 'C', 'B', 'D', 'A'],
+  },
+  {
+    id: 'score-14',
+    examId: 'exam-020216-6-3',
+    studentId: 'stu-7',
+    studentCode: '20204216',
+    fullName: 'นางสาวพรทิพย์ สมใจ',
+    classroomLabel: '6/3',
+    score: 4,
+    totalScore: 5,
+    submittedAt: '10/11/2567 09:18',
+    answers: ['A', 'C', 'B', 'A', 'A'],
+  },
+];

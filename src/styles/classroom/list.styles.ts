@@ -1,6 +1,6 @@
 import { Platform, StyleSheet } from 'react-native';
 
-import { BottomTabInset, MaxContentWidth } from '@/constants/theme';
+import { MaxContentWidth } from '@/constants/theme';
 import { ClassroomColors } from './colors';
 
 export const classroomListStyles = StyleSheet.create({
@@ -16,6 +16,9 @@ export const classroomListStyles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: Platform.select({ ios: 12, android: 16, web: 76 }),
   },
+  viewRoot: {
+    flex: 1,
+  },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -26,8 +29,8 @@ export const classroomListStyles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: ClassroomColors.surfaceSoft,
-    borderWidth: 1.5,
+    backgroundColor: ClassroomColors.white,
+    borderWidth: 1,
     borderColor: ClassroomColors.borderDark,
     borderRadius: 999,
     paddingLeft: 14,
@@ -46,7 +49,7 @@ export const classroomListStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   createButton: {
-    backgroundColor: ClassroomColors.surface,
+    backgroundColor: ClassroomColors.primary,
     borderRadius: 12,
     paddingHorizontal: 14,
     minHeight: 44,
@@ -82,20 +85,51 @@ export const classroomListStyles = StyleSheet.create({
   },
   tableWrapper: {
     flex: 1,
+    position: 'relative',
     backgroundColor: ClassroomColors.surface,
-    borderWidth: 1.5,
-    borderColor: ClassroomColors.white,
-    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: ClassroomColors.border,
+    borderRadius: 12,
     overflow: 'hidden',
-    marginBottom: BottomTabInset + 12,
+    marginBottom: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.06,
+    shadowRadius: 3,
+    elevation: 1,
+  },
+  verticalGridOverlay: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    zIndex: 1,
+  },
+  gridColGrade: {
+    width: '24%',
+    height: '100%',
+    borderRightWidth: 1,
+    borderRightColor: ClassroomColors.border,
+  },
+  gridColAdvisor: {
+    flex: 1,
+    height: '100%',
+    borderRightWidth: 1,
+    borderRightColor: ClassroomColors.border,
+  },
+  gridColAction: {
+    width: '24%',
+    height: '100%',
   },
   tableHeader: {
     flexDirection: 'row',
     backgroundColor: ClassroomColors.surfaceAccent,
-    borderBottomWidth: 1.5,
-    borderBottomColor: ClassroomColors.white,
+    borderBottomWidth: 1,
+    borderBottomColor: ClassroomColors.border,
     minHeight: 42,
-    alignItems: 'center',
+    alignItems: 'stretch',
   },
   headerText: {
     fontSize: 13,
@@ -105,11 +139,11 @@ export const classroomListStyles = StyleSheet.create({
   },
   tableRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'stretch',
     minHeight: 48,
     backgroundColor: ClassroomColors.surface,
     borderBottomWidth: 1,
-    borderBottomColor: ClassroomColors.white,
+    borderBottomColor: ClassroomColors.border,
   },
   tableRowPressed: {
     backgroundColor: ClassroomColors.surfaceAccent,
@@ -118,8 +152,6 @@ export const classroomListStyles = StyleSheet.create({
     width: '24%',
     paddingVertical: 10,
     paddingHorizontal: 6,
-    borderRightWidth: 1.5,
-    borderRightColor: ClassroomColors.white,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -127,8 +159,6 @@ export const classroomListStyles = StyleSheet.create({
     flex: 1,
     paddingVertical: 10,
     paddingHorizontal: 12,
-    borderRightWidth: 1.5,
-    borderRightColor: ClassroomColors.white,
     justifyContent: 'center',
   },
   colAction: {
@@ -172,7 +202,7 @@ export const classroomListStyles = StyleSheet.create({
   emptyStateText: {
     fontSize: 15,
     fontWeight: '600',
-    color: ClassroomColors.white,
+    color: ClassroomColors.textSecondary,
     textAlign: 'center',
   },
   pressed: {
