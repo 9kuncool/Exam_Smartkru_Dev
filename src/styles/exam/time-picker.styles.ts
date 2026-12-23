@@ -139,7 +139,7 @@ export const examTimePickerStyles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 18,
     borderRadius: 10,
-    backgroundColor: ExamColors.surface,
+    backgroundColor: ExamColors.primary,
   },
   confirmButtonText: {
     fontSize: 14,

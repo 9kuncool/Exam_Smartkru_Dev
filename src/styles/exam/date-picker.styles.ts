@@ -82,7 +82,7 @@ export const examDatePickerStyles = StyleSheet.create({
   },
   dayCellToday: {
     borderWidth: 1.5,
-    borderColor: ExamColors.surface,
+    borderColor: ExamColors.primary,
   },
   dayText: {
     fontSize: 14,
@@ -115,7 +115,7 @@ export const examDatePickerStyles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 18,
     borderRadius: 10,
-    backgroundColor: ExamColors.surface,
+    backgroundColor: ExamColors.primary,
   },
   closeButtonText: {
     fontSize: 13,

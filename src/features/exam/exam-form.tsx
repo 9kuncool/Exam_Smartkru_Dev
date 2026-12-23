@@ -643,7 +643,7 @@ export function ExamForm({
                               isSelected && styles.choiceBubbleActive,
                               pressed && !isDuplicate && styles.pressed,
                             ]}>
-                            <Text style={styles.choiceText}>{choice}</Text>
+                            <Text style={[styles.choiceText, isSelected && styles.choiceTextActive]}>{choice}</Text>
                           </Pressable>
                         );
                       })}

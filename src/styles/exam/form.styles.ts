@@ -46,7 +46,7 @@ export const examFormStyles = StyleSheet.create({
     gap: 8,
   },
   primaryButton: {
-    backgroundColor: ExamColors.surface,
+    backgroundColor: ExamColors.primary,
     borderRadius: 12,
     paddingHorizontal: 16,
     minHeight: 40,
@@ -64,7 +64,9 @@ export const examFormStyles = StyleSheet.create({
     fontWeight: '700',
   },
   duplicateBanner: {
-    backgroundColor: 'rgba(255, 255, 255, 0.45)',
+    backgroundColor: ExamColors.primarySoft,
+    borderWidth: 1,
+    borderColor: '#B9E2FF',
     borderRadius: 10,
     paddingVertical: 8,
     paddingHorizontal: 12,
@@ -87,9 +89,11 @@ export const examFormStyles = StyleSheet.create({
     marginLeft: 6,
   },
   inputFrame: {
-    backgroundColor: ExamColors.surface,
-    borderRadius: 16,
-    padding: 7,
+    backgroundColor: ExamColors.white,
+    borderWidth: 1,
+    borderColor: ExamColors.border,
+    borderRadius: 14,
+    padding: 4,
   },
   textInput: {
     backgroundColor: ExamColors.white,
@@ -194,9 +198,16 @@ export const examFormStyles = StyleSheet.create({
   answerCard: {
     marginTop: 8,
     backgroundColor: ExamColors.surface,
-    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: ExamColors.border,
+    borderRadius: 16,
     paddingVertical: 14,
     paddingHorizontal: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.06,
+    shadowRadius: 3,
+    elevation: 1,
   },
   answerHeaderRow: {
     flexDirection: 'row',
@@ -263,9 +274,14 @@ export const examFormStyles = StyleSheet.create({
     fontWeight: '700',
     color: ExamColors.textPrimary,
   },
+  choiceTextActive: {
+    color: ExamColors.white,
+  },
   scoreInput: {
     width: 60,
-    backgroundColor: ExamColors.white,
+    backgroundColor: ExamColors.surfaceAccent,
+    borderWidth: 1,
+    borderColor: ExamColors.border,
     borderRadius: 8,
     paddingVertical: Platform.select({ ios: 6, android: 4, web: 5 }),
     paddingHorizontal: 6,
@@ -282,7 +298,9 @@ export const examFormStyles = StyleSheet.create({
   },
   totalBox: {
     width: '100%',
-    backgroundColor: ExamColors.white,
+    backgroundColor: ExamColors.surfaceAccent,
+    borderWidth: 1,
+    borderColor: ExamColors.border,
     borderRadius: 8,
     paddingVertical: 6,
     paddingHorizontal: 6,
@@ -350,7 +368,7 @@ export const examFormStyles = StyleSheet.create({
   },
   modalDoneButton: {
     marginTop: 8,
-    backgroundColor: ExamColors.surface,
+    backgroundColor: ExamColors.primary,
     borderRadius: 12,
     paddingVertical: 10,
     alignItems: 'center',
@@ -371,8 +389,8 @@ export const examFormStyles = StyleSheet.create({
   },
   modalSearchInput: {
     backgroundColor: ExamColors.white,
-    borderWidth: 1.5,
-    borderColor: ExamColors.surface,
+    borderWidth: 1,
+    borderColor: ExamColors.borderDark,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: Platform.select({ ios: 8, android: 6, web: 7 }),
@@ -408,7 +426,7 @@ export const examFormStyles = StyleSheet.create({
     flex: 1,
     backgroundColor: ExamColors.white,
     borderWidth: 1.5,
-    borderColor: ExamColors.surface,
+    borderColor: ExamColors.borderDark,
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: Platform.select({ ios: 8, android: 6, web: 7 }),
@@ -425,7 +443,7 @@ export const examFormStyles = StyleSheet.create({
   },
   modalCustomError: {
     fontSize: 12,
-    color: '#C62828',
+    color: ExamColors.danger,
   },
   pressed: {
     opacity: 0.82,

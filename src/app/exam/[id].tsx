@@ -174,7 +174,7 @@ export default function ExamDetailScreen() {
                             styles.choiceBubble,
                             isSelected && styles.choiceBubbleActive,
                           ]}>
-                          <Text style={styles.choiceText}>{choice}</Text>
+                          <Text style={[styles.choiceText, isSelected && styles.choiceTextActive]}>{choice}</Text>
                         </View>
                       );
                     })}

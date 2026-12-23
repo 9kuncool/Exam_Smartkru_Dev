@@ -212,7 +212,7 @@ export default function ExamScoresScreen() {
                       isActive && styles.filterChipActive,
                       pressed && styles.pressed,
                     ]}>
-                    <Text style={styles.filterChipText}>
+                    <Text style={[styles.filterChipText, isActive && styles.filterChipTextActive]}>
                       {room === 'ทั้งหมด' ? 'ทั้งหมด' : `ม.${room}`}
                     </Text>
                   </Pressable>
@@ -220,7 +220,7 @@ export default function ExamScoresScreen() {
               })
             ) : (
               <View style={[styles.filterChip, styles.filterChipActive]}>
-                <Text style={styles.filterChipText}>
+                <Text style={[styles.filterChipText, styles.filterChipTextActive]}>
                   {formatClassroomLabels(exam.classroomLabels)}
                 </Text>
               </View>

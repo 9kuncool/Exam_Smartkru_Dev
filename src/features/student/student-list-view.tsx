@@ -129,7 +129,7 @@ export function StudentListView() {
               <SymbolView
                 name={{ ios: 'magnifyingglass', android: 'search_off', web: 'search_off' }}
                 size={28}
-                tintColor={StudentColors.white}
+                tintColor={StudentColors.textSecondary}
               />
               <Text style={styles.emptyStateText}>ไม่พบรายชื่อนักเรียนที่ค้นหา</Text>
             </View>
