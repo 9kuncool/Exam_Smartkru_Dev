@@ -3,7 +3,7 @@
 Reads three kinds of sheet, and finds out by itself which one is in the photo:
 
 - **Green sheet**: the X-mark sheets sold in Thai shops, with 4 groups of 5 choices (ก ข ค ง จ) and 15, 20, 25 or 30 rows (60, 80, 100 or 120 questions).
-- **Two-table sheet**: X marks in two separate tables, 15 rows each, with 4 choices (ก ข ค ง). 30 questions. The scanner supports it, but the corner model in `models/` does not find it yet.
+- **Two-table sheet**: X marks in two separate tables, 15 rows each, with 4 choices (ก ข ค ง). 30 questions.
 - **Bubble sheet**: round bubbles to fill in, with 3 to 5 choices and numbers running down each group.
 
 ## How the X-mark sheets are read
