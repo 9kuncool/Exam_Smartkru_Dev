@@ -156,15 +156,23 @@ export const examFormStyles = StyleSheet.create({
     alignItems: 'center',
   },
   selectedChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: ExamColors.surfaceSoft,
     borderRadius: 8,
-    paddingHorizontal: 10,
+    paddingLeft: 10,
+    paddingRight: 6,
     paddingVertical: 4,
   },
   selectedChipText: {
     fontSize: 13,
     fontWeight: '700',
     color: ExamColors.textPrimary,
+  },
+  selectedChipRemove: {
+    padding: 2,
+    borderRadius: 999,
   },
   placeholderText: {
     fontSize: 14,
@@ -373,7 +381,7 @@ export const examFormStyles = StyleSheet.create({
     fontWeight: '700',
     color: ExamColors.textPrimary,
   },
-  modalCustomRow: {
+  modalCustomSplitRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
@@ -384,24 +392,18 @@ export const examFormStyles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: ExamColors.surface,
     borderRadius: 10,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     paddingVertical: Platform.select({ ios: 8, android: 6, web: 7 }),
     fontSize: 14,
+    fontWeight: '600',
+    textAlign: 'center',
     color: ExamColors.textPrimary,
     minHeight: 38,
   },
-  modalCustomAddButton: {
-    backgroundColor: ExamColors.surfaceActive,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    minHeight: 38,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalCustomAddButtonText: {
-    color: ExamColors.white,
-    fontSize: 14,
+  modalCustomSlash: {
+    fontSize: 20,
     fontWeight: '700',
+    color: '#9CA3AF',
   },
   modalCustomError: {
     fontSize: 12,

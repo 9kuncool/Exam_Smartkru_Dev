@@ -17,9 +17,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   CUSTOM_CLASSROOM_SLOT,
+  createClassroomOption,
   formatClassroomLabel,
   getClassroomOptionsWithCustom,
-  parseCustomClassroom,
 } from '@/constants/classrooms';
 import { ClassroomColors } from '@/styles/classroom/colors';
 import { classroomFormStyles as styles } from '@/styles/classroom/form.styles';
@@ -51,22 +51,21 @@ export function ClassroomForm({
   const [grade, setGrade] = useState(initialValues?.grade ?? '1');
   const [room, setRoom] = useState(initialValues?.room ?? '1');
   const [showClassroomPicker, setShowClassroomPicker] = useState(false);
-  const [customClassroomInput, setCustomClassroomInput] = useState('');
+  const [customGradeInput, setCustomGradeInput] = useState('');
+  const [customRoomInput, setCustomRoomInput] = useState('');
   const [customClassroomError, setCustomClassroomError] = useState<string | null>(null);
-  const [extraClassrooms, setExtraClassrooms] = useState<
-    Array<{ grade: string; room: string }>
-  >(() =>
-    initialValues?.grade && initialValues?.room
-      ? [{ grade: initialValues.grade, room: initialValues.room }]
-      : []
-  );
 
   const selectedClassroomLabel =
     grade.trim() && room.trim() ? formatClassroomLabel(grade, room) : '';
 
   const classroomOptions = useMemo(
-    () => getClassroomOptionsWithCustom(extraClassrooms),
-    [extraClassrooms]
+    () =>
+      getClassroomOptionsWithCustom(
+        initialValues?.grade && initialValues?.room
+          ? [{ grade: initialValues.grade, room: initialValues.room }]
+          : []
+      ),
+    [initialValues?.grade, initialValues?.room]
   );
 
   const handleSelectClassroom = (nextGrade: string, nextRoom: string) => {
@@ -74,22 +73,44 @@ export function ClassroomForm({
     setRoom(nextRoom);
   };
 
-  const handleAddCustomClassroom = () => {
-    const parsed = parseCustomClassroom(customClassroomInput);
-    if (!parsed) {
-      setCustomClassroomError('กรุณากรอกรูปแบบ n/m เช่น 4/2');
+  const handleClearClassroom = () => {
+    setGrade('');
+    setRoom('');
+  };
+
+  const handleConfirmClassroomPicker = () => {
+    const trimmedGrade = customGradeInput.trim();
+    const trimmedRoom = customRoomInput.trim();
+    if (!trimmedGrade && !trimmedRoom) {
+      setCustomClassroomError(null);
+      setShowClassroomPicker(false);
       return;
     }
 
+    if (!trimmedGrade || !trimmedRoom) {
+      setCustomClassroomError('กรุณากรอกทั้งชั้นและห้อง');
+      return;
+    }
+
+    const gradeNum = Number.parseInt(trimmedGrade, 10);
+    const roomNum = Number.parseInt(trimmedRoom, 10);
+    if (
+      Number.isNaN(gradeNum) ||
+      Number.isNaN(roomNum) ||
+      gradeNum <= 0 ||
+      roomNum <= 0
+    ) {
+      setCustomClassroomError('กรุณากรอกชั้นและห้องเป็นตัวเลขมากกว่า 0');
+      return;
+    }
+
+    const customOption = createClassroomOption(gradeNum, roomNum);
     setCustomClassroomError(null);
-    setExtraClassrooms((prev) =>
-      prev.some((r) => r.grade === parsed.grade && r.room === parsed.room)
-        ? prev
-        : [...prev, { grade: parsed.grade, room: parsed.room }]
-    );
-    setGrade(parsed.grade);
-    setRoom(parsed.room);
-    setCustomClassroomInput('');
+    setGrade(customOption.grade);
+    setRoom(customOption.room);
+    setCustomGradeInput('');
+    setCustomRoomInput('');
+    setShowClassroomPicker(false);
   };
   const [studentInput, setStudentInput] = useState('');
   const [searchResults, setSearchResults] = useState<Student[]>([]);
@@ -275,6 +296,28 @@ export function ClassroomForm({
                 {selectedClassroomLabel ? (
                   <View style={styles.selectedChip}>
                     <Text style={styles.selectedChipText}>ม.{selectedClassroomLabel}</Text>
+                    <Pressable
+                      onPress={(event) => {
+                        event.stopPropagation();
+                        handleClearClassroom();
+                      }}
+                      hitSlop={6}
+                      accessibilityLabel={`ลบห้อง ม.${selectedClassroomLabel}`}
+                      accessibilityRole="button"
+                      style={({ pressed }) => [
+                        styles.selectedChipRemove,
+                        pressed && styles.pressed,
+                      ]}>
+                      <SymbolView
+                        name={{
+                          ios: 'xmark',
+                          android: 'close',
+                          web: 'close',
+                        }}
+                        size={12}
+                        tintColor={ClassroomColors.textPrimary}
+                      />
+                    </Pressable>
                   </View>
                 ) : (
                   <Text style={styles.placeholderText}>เลือกห้องเรียน</Text>
@@ -501,27 +544,37 @@ export function ClassroomForm({
 
             <View style={styles.modalCustomSection}>
               <Text style={styles.modalCustomLabel}>{CUSTOM_CLASSROOM_SLOT.label}</Text>
-              <View style={styles.modalCustomRow}>
+              <View style={styles.modalCustomSplitRow}>
                 <TextInput
                   style={styles.modalCustomInput}
-                  value={customClassroomInput}
+                  value={customGradeInput}
                   onChangeText={(text) => {
-                    setCustomClassroomInput(text);
+                    setCustomGradeInput(text.replace(/\D/g, ''));
                     if (customClassroomError) setCustomClassroomError(null);
                   }}
-                  placeholder={CUSTOM_CLASSROOM_SLOT.placeholder}
-                  placeholderTextColor={ClassroomColors.textSecondary}
-                  returnKeyType="done"
-                  onSubmitEditing={handleAddCustomClassroom}
+                  placeholder="ชั้น"
+                  placeholderTextColor="#9CA3AF"
+                  keyboardType="number-pad"
+                  inputMode="numeric"
+                  maxLength={2}
+                  returnKeyType="next"
                 />
-                <Pressable
-                  onPress={handleAddCustomClassroom}
-                  style={({ pressed }) => [
-                    styles.modalCustomAddButton,
-                    pressed && styles.pressed,
-                  ]}>
-                  <Text style={styles.modalCustomAddButtonText}>เพิ่ม</Text>
-                </Pressable>
+                <Text style={styles.modalCustomSlash}>/</Text>
+                <TextInput
+                  style={styles.modalCustomInput}
+                  value={customRoomInput}
+                  onChangeText={(text) => {
+                    setCustomRoomInput(text.replace(/\D/g, ''));
+                    if (customClassroomError) setCustomClassroomError(null);
+                  }}
+                  placeholder="ห้อง"
+                  placeholderTextColor="#9CA3AF"
+                  keyboardType="number-pad"
+                  inputMode="numeric"
+                  maxLength={2}
+                  returnKeyType="done"
+                  onSubmitEditing={handleConfirmClassroomPicker}
+                />
               </View>
               {customClassroomError ? (
                 <Text style={styles.modalCustomError}>{customClassroomError}</Text>
@@ -529,7 +582,7 @@ export function ClassroomForm({
             </View>
 
             <Pressable
-              onPress={() => setShowClassroomPicker(false)}
+              onPress={handleConfirmClassroomPicker}
               style={({ pressed }) => [styles.modalDoneButton, pressed && styles.pressed]}>
               <Text style={styles.modalDoneButtonText}>ตกลง</Text>
             </Pressable>
