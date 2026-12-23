@@ -1,5 +1,7 @@
 data/
-models/
+models/*
+!models/cells.onnx
+!models/corners.onnx
 out/
 __pycache__/
 *.zip
