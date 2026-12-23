@@ -189,4 +189,121 @@ export const examScanStyles = StyleSheet.create({
   pressed: {
     opacity: 0.78,
   },
+  resultScreen: {
+    flex: 1,
+    backgroundColor: ExamColors.background,
+  },
+  resultHeader: {
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    gap: 4,
+  },
+  resultScore: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: ExamColors.textPrimary,
+  },
+  resultHint: {
+    fontSize: 14,
+    color: ExamColors.textSecondary,
+  },
+  resultWarning: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#B42318',
+  },
+  resultList: {
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    gap: 8,
+  },
+  resultRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: ExamColors.white,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: ExamColors.white,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  resultRowCheck: {
+    borderColor: '#D97706',
+  },
+  resultNumber: {
+    width: 30,
+    fontSize: 15,
+    fontWeight: '700',
+    color: ExamColors.textPrimary,
+  },
+  resultAnswer: {
+    flex: 1,
+    gap: 4,
+  },
+  resultChoices: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  resultChoice: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: ExamColors.choiceIdle,
+  },
+  resultChoiceActive: {
+    backgroundColor: ExamColors.choiceActive,
+  },
+  resultChoiceText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: ExamColors.textPrimary,
+  },
+  resultChoiceTextActive: {
+    color: ExamColors.white,
+  },
+  resultProblem: {
+    fontSize: 12,
+    color: '#92400E',
+  },
+  resultRight: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#15803D',
+  },
+  resultWrong: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#B42318',
+  },
+  resultButtons: {
+    flexDirection: 'row',
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+  },
+  scanAgainButton: {
+    flex: 1,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: ExamColors.primary,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  scanAgainText: {
+    color: ExamColors.primary,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  finishButton: {
+    flex: 1,
+    borderRadius: 14,
+    backgroundColor: ExamColors.primary,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

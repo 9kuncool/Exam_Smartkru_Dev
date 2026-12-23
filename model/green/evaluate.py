@@ -1,6 +1,8 @@
 """Scan new fake photos from start to finish and count the mistakes.
 
 python evaluate.py --photos 100
+python evaluate.py --photos 100 --sheet two     (30 questions in two tables)
+python evaluate.py --photos 100 --sheet bubble
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -9,15 +11,16 @@ import numpy as np
 
 import fake_photo
 from scan import Scanner
+from sheet import SHOP, TWO_TABLES
 
 
 def test_one(i):
     rng = np.random.default_rng(args.seed + i)
-    sheet, corners, truth = fake_photo.fill_sheet(rng)
+    sheet, corners, truth = fake_photo.fill_bubble_sheet(rng) if bubble else fake_photo.fill_sheet(rng, TWO_TABLES if args.sheet == "two" else SHOP)
     photo, _ = fake_photo.take_photo(sheet, corners, rng)
-    if i % 4 == 0:  # some teachers will scan upside down
+    if i % 4 == 0 and not bubble:  # some teachers will scan upside down
         photo = photo[::-1, ::-1].copy()
-    false_alarm = scanner.find_corners(fake_photo.make_background(rng).astype(np.uint8)) is not None
+    false_alarm = scanner.scan(fake_photo.make_background(rng).astype(np.uint8), 10) is not None
     result = scanner.scan(photo, truth["count"])
     wrong = 0
     if result:
@@ -31,7 +34,9 @@ if __name__ == "__main__":
     parser.add_argument("--seed", type=int, default=20_000_000, help="not used by make_data.py")
     parser.add_argument("--models", default="models")
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--sheet", choices=["green", "two", "bubble"], default="green")
     args = parser.parse_args()
+    bubble = args.sheet == "bubble"
 
     scanner = Scanner(args.models)
     with ThreadPoolExecutor(args.workers) as pool:
@@ -40,12 +45,13 @@ if __name__ == "__main__":
         if not result:
             print(f"photo {i}: sheet not found")
         elif wrong:
-            print(f"photo {i}: {wrong} of {truth['count']} answers wrong, {truth['rows']} rows read as {result['sheetQuestions'] // 4}")
+            print(f"photo {i}: {wrong} of {truth['count']} answers wrong, sheet of {truth['total']} read as {result['sheetQuestions']}")
 
     found = [t for t in tests if t[1]]
     questions = sum(t[0]["count"] for t in found)
     print(f"sheets found          {len(found)}/{args.photos}")
-    print(f"sheet size right      {sum(t[0]['rows'] * 4 == t[1]['sheetQuestions'] for t in found)}/{len(found)}")
+    print(f"sheet type right      {sum(t[1]['sheet'] == ('bubble' if bubble else 'green') for t in found)}/{len(found)}")
+    print(f"sheet size right      {sum(t[0]['total'] == t[1]['sheetQuestions'] for t in found)}/{len(found)}")
     print(f"answers correct       {questions - sum(t[2] for t in found)}/{questions}")
     print(f"fully correct sheets  {sum(t[2] == 0 for t in found)}/{args.photos}")
     print(f"empty desks mistaken for a sheet  {sum(t[3] for t in tests)}/{args.photos}")

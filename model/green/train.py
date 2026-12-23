@@ -129,6 +129,7 @@ if __name__ == "__main__":
     parser.add_argument("--epochs", type=int)
     parser.add_argument("--data", default="data")
     parser.add_argument("--out", default="models")
+    parser.add_argument("--start", help="continue from this .pt file, for example after adding a new kind of sheet")
     parser.add_argument("--export-only", action="store_true", help="make the ONNX file from the last saved round")
     args = parser.parse_args()
     torch.manual_seed(0)
@@ -152,6 +153,8 @@ if __name__ == "__main__":
     else:
         x, y = (t.to(DEVICE) for t in load("train"))
         print(len(x), "training images,", sum(p.numel() for p in model.parameters()), "parameters, on", DEVICE, flush=True)
+        if args.start:
+            model.load_state_dict(torch.load(args.start, map_location=DEVICE))
         steps = max(len(x) // batch, 1)
         optimizer = torch.optim.AdamW(model.parameters(), 3e-3, weight_decay=1e-3)
         schedule = torch.optim.lr_scheduler.OneCycleLR(optimizer, 3e-3, total_steps=steps * epochs)

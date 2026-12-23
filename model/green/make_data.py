@@ -27,12 +27,12 @@ def make_one(seed):
         corners = np.full((4, 2), -1.0)
     else:
         sheet, table_corners, truth = fake_photo.fill_sheet(rng)
-        hidden = roll < 0.25
-        photo, corners = fake_photo.take_photo(sheet, table_corners, rng, hidden)
-        if not hidden:
+        hidden, covered = roll < 0.2, 0.2 <= roll < 0.32
+        photo, corners = fake_photo.take_photo(sheet, table_corners, rng, hidden, covered)
+        if not hidden and not covered:
             # Move the corners a little, because the real detector is not exact either
-            table = straighten(photo, corners + rng.normal(0, 2.5, (4, 2)), truth["rows"])
-            spots = {(n, c): (x, y) for n, c, x, y in cells(truth["rows"])}
+            table = straighten(photo, corners + rng.normal(0, rng.uniform(0.5, 5), (4, 2)), truth["rows"], truth["head_h"], truth["layout"])
+            spots = {(n, c): (x, y) for n, c, x, y in cells(truth["rows"], truth["layout"], truth["head_h"])}
             for kind, limit in KEEP.items():
                 found = [spot for spot, k in truth["kinds"].items() if k == kind]
                 for i in rng.permutation(len(found))[:limit]:

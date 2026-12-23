@@ -1,4 +1,4 @@
-export type ChoiceFormat = 'ก ข ค' | 'ก ข ค ง' | 'ก ข ค ง จ' | 'A B C D';
+export type ChoiceFormat = 'ก ข ค' | 'ก ข ค ง' | 'ก ข ค ง จ' | 'A B C D' | 'A B C D E';
 
 export interface ExamQuestion {
   number: number;
@@ -51,6 +51,7 @@ export const CHOICE_FORMAT_OPTIONS: ChoiceFormat[] = [
   'ก ข ค ง',
   'ก ข ค ง จ',
   'A B C D',
+  'A B C D E',
 ];
 
 export function getChoicesForFormat(format: ChoiceFormat): string[] {

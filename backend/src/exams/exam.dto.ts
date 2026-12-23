@@ -14,7 +14,7 @@ import {
 } from 'class-validator';
 import { ListQueryDto } from '../common/list-query.dto.js';
 
-export const CHOICE_FORMATS = ['ก ข ค', 'ก ข ค ง', 'ก ข ค ง จ', 'A B C D'];
+export const CHOICE_FORMATS = ['ก ข ค', 'ก ข ค ง', 'ก ข ค ง จ', 'A B C D', 'A B C D E'];
 
 export class ExamQuestionDto {
   @IsInt()
