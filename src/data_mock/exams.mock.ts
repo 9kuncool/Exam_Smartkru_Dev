@@ -72,7 +72,7 @@ export const MOCK_CREATE_EXAM_INITIAL: ExamInput = {
   subjectCode: '020213',
   subjectName: 'ภาษาไทย',
   teacherName: '',
-  classroomLabels: ['4/2'],
+  classroomLabels: ['1/1'],
   questionCount: 5,
   examDate: '15/05/2569',
   examTime: '09:00 - 10:00',

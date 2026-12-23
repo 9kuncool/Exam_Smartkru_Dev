@@ -14,6 +14,11 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import {
+  CUSTOM_CLASSROOM_SLOT,
+  getClassroomOptionsWithCustom,
+  parseCustomClassroom,
+} from '@/constants/classrooms';
 import { useClassrooms } from '@/features/classroom/classroom-store';
 import { ExamDatePickerModal } from '@/features/exam/exam-date-picker';
 import { ExamTimePickerModal } from '@/features/exam/exam-time-picker';
@@ -65,12 +70,24 @@ export function ExamForm({
   const { classrooms } = useClassrooms();
   const isDuplicate = mode === 'duplicate';
 
+  const [customClassroomInput, setCustomClassroomInput] = useState('');
+  const [customClassroomError, setCustomClassroomError] = useState<string | null>(null);
+  const [extraClassrooms, setExtraClassrooms] = useState<
+    Array<{ grade: string; room: string }>
+  >([]);
+
   const classroomOptions = useMemo(() => {
-    const fromStore = classrooms.map((c) => `${c.grade}/${c.room}`);
-    const initial = initialValues?.classroomLabels ?? [];
-    const merged = Array.from(new Set([...initial, ...fromStore]));
-    return merged.length > 0 ? merged : ['4/2', '5/1', '6/3'];
-  }, [classrooms, initialValues?.classroomLabels]);
+    const parsedInitial = (initialValues?.classroomLabels ?? [])
+      .map((label) => parseCustomClassroom(label))
+      .filter((item): item is NonNullable<typeof item> => item !== null)
+      .map((item) => ({ grade: item.grade, room: item.room }));
+    const fromStore = classrooms.map((c) => ({ grade: c.grade, room: c.room }));
+    return getClassroomOptionsWithCustom([
+      ...parsedInitial,
+      ...fromStore,
+      ...extraClassrooms,
+    ]).map((opt) => opt.label);
+  }, [classrooms, extraClassrooms, initialValues?.classroomLabels]);
 
   const [teacherName, setTeacherName] = useState(initialValues?.teacherName ?? '');
   const [subjectCode, setSubjectCode] = useState(initialValues?.subjectCode ?? '020213');
@@ -78,7 +95,7 @@ export function ExamForm({
   const [classroomLabels, setClassroomLabels] = useState<string[]>(
     initialValues?.classroomLabels?.length
       ? initialValues.classroomLabels
-      : [classroomOptions[0] ?? '4/2']
+      : [classroomOptions[0] ?? '1/1']
   );
   const [questionCountText, setQuestionCountText] = useState(
     String(initialValues?.questionCount ?? 5)
@@ -145,6 +162,25 @@ export function ExamForm({
         ? prev.filter((item) => item !== label)
         : [...prev, label]
     );
+  };
+
+  const handleAddCustomClassroom = () => {
+    const parsed = parseCustomClassroom(customClassroomInput);
+    if (!parsed) {
+      setCustomClassroomError('กรุณากรอกรูปแบบ n/m เช่น 4/2');
+      return;
+    }
+
+    setCustomClassroomError(null);
+    setExtraClassrooms((prev) =>
+      prev.some((r) => r.grade === parsed.grade && r.room === parsed.room)
+        ? prev
+        : [...prev, { grade: parsed.grade, room: parsed.room }]
+    );
+    setClassroomLabels((prev) =>
+      prev.includes(parsed.label) ? prev : [...prev, parsed.label]
+    );
+    setCustomClassroomInput('');
   };
 
   const handleSubmit = () => {
@@ -522,34 +558,69 @@ export function ExamForm({
           onPress={() => setShowClassroomPicker(false)}>
           <Pressable style={styles.modalCard} onPress={() => undefined}>
             <Text style={styles.modalTitle}>เลือกห้องเรียน (เลือกได้มากกว่า 1)</Text>
-            {classroomOptions.map((option) => {
-              const isChecked = classroomLabels.includes(option);
-              return (
+            <ScrollView
+              style={styles.modalOptionsScroll}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled">
+              {classroomOptions.map((option) => {
+                const isChecked = classroomLabels.includes(option);
+                return (
+                  <Pressable
+                    key={option}
+                    onPress={() => handleToggleClassroom(option)}
+                    style={({ pressed }) => [
+                      styles.modalOptionRow,
+                      isChecked && styles.modalOptionActive,
+                      pressed && styles.pressed,
+                    ]}>
+                    <Text style={styles.modalOptionText}>ม.{option}</Text>
+                    <View
+                      style={[
+                        styles.modalCheckbox,
+                        isChecked && styles.modalCheckboxChecked,
+                      ]}>
+                      {isChecked ? (
+                        <SymbolView
+                          name={{ ios: 'checkmark', android: 'check', web: 'check' }}
+                          size={14}
+                          tintColor={ExamColors.white}
+                        />
+                      ) : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            <View style={styles.modalCustomSection}>
+              <Text style={styles.modalCustomLabel}>{CUSTOM_CLASSROOM_SLOT.label}</Text>
+              <View style={styles.modalCustomRow}>
+                <TextInput
+                  style={styles.modalCustomInput}
+                  value={customClassroomInput}
+                  onChangeText={(text) => {
+                    setCustomClassroomInput(text);
+                    if (customClassroomError) setCustomClassroomError(null);
+                  }}
+                  placeholder={CUSTOM_CLASSROOM_SLOT.placeholder}
+                  placeholderTextColor={ExamColors.textSecondary}
+                  returnKeyType="done"
+                  onSubmitEditing={handleAddCustomClassroom}
+                />
                 <Pressable
-                  key={option}
-                  onPress={() => handleToggleClassroom(option)}
+                  onPress={handleAddCustomClassroom}
                   style={({ pressed }) => [
-                    styles.modalOptionRow,
-                    isChecked && styles.modalOptionActive,
+                    styles.modalCustomAddButton,
                     pressed && styles.pressed,
                   ]}>
-                  <Text style={styles.modalOptionText}>ม.{option}</Text>
-                  <View
-                    style={[
-                      styles.modalCheckbox,
-                      isChecked && styles.modalCheckboxChecked,
-                    ]}>
-                    {isChecked ? (
-                      <SymbolView
-                        name={{ ios: 'checkmark', android: 'check', web: 'check' }}
-                        size={14}
-                        tintColor={ExamColors.white}
-                      />
-                    ) : null}
-                  </View>
+                  <Text style={styles.modalCustomAddButtonText}>เพิ่ม</Text>
                 </Pressable>
-              );
-            })}
+              </View>
+              {customClassroomError ? (
+                <Text style={styles.modalCustomError}>{customClassroomError}</Text>
+              ) : null}
+            </View>
+
             <Pressable
               onPress={() => setShowClassroomPicker(false)}
               style={({ pressed }) => [styles.modalDoneButton, pressed && styles.pressed]}>

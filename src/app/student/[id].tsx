@@ -56,7 +56,7 @@ export default function StudentDetailScreen() {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
         <View style={styles.notFoundContainer}>
-          <Text style={styles.notFoundText}>ไม่พบข้อมูลนักเรียน</Text>
+          <Text style={styles.notFoundText}>ไม่พบข้อมูลนักเรียน </Text>
           <Pressable
             onPress={() => router.back()}
             style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}>

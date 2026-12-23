@@ -14,6 +14,11 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import {
+  CUSTOM_CLASSROOM_SLOT,
+  DEFAULT_CLASSROOM_OPTIONS,
+  formatClassroomLabel,
+} from '@/constants/classrooms';
 import { ClassroomColors } from '@/styles/classroom/colors';
 import { classroomFormStyles as styles } from '@/styles/classroom/form.styles';
 import { classroomApi } from './classroom-api';
@@ -41,8 +46,15 @@ export function ClassroomForm({
   onSubmit,
 }: ClassroomFormProps) {
   const [advisorName, setAdvisorName] = useState(initialValues?.advisorName ?? '');
-  const [grade, setGrade] = useState(initialValues?.grade ?? '4');
-  const [room, setRoom] = useState(initialValues?.room ?? '2');
+  const [grade, setGrade] = useState(initialValues?.grade ?? '1');
+  const [room, setRoom] = useState(initialValues?.room ?? '1');
+  const [isCustomSelected, setIsCustomSelected] = useState(() => {
+    const initialLabel = formatClassroomLabel(
+      initialValues?.grade ?? '1',
+      initialValues?.room ?? '1'
+    );
+    return !DEFAULT_CLASSROOM_OPTIONS.some((opt) => opt.label === initialLabel);
+  });
   const [studentInput, setStudentInput] = useState('');
   const [searchResults, setSearchResults] = useState<Student[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -218,6 +230,56 @@ export function ClassroomForm({
             </View>
           </View>
 
+          <View style={styles.fieldGroup}>
+            <Text style={styles.label}>เลือกห้องเรียนด่วนหรือกำหนดเอง</Text>
+            <View style={styles.presetRow}>
+              {DEFAULT_CLASSROOM_OPTIONS.map((option) => {
+                const isActive =
+                  !isCustomSelected &&
+                  grade.trim() === option.grade &&
+                  room.trim() === option.room;
+                return (
+                  <Pressable
+                    key={option.id}
+                    onPress={() => {
+                      setIsCustomSelected(false);
+                      setGrade(option.grade);
+                      setRoom(option.room);
+                    }}
+                    style={({ pressed }) => [
+                      styles.presetChip,
+                      isActive && styles.presetChipActive,
+                      pressed && styles.pressed,
+                    ]}>
+                    <Text
+                      style={[
+                        styles.presetChipText,
+                        isActive && styles.presetChipTextActive,
+                      ]}>
+                      {option.displayName}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+
+              <Pressable
+                onPress={() => setIsCustomSelected(true)}
+                style={({ pressed }) => [
+                  styles.presetChip,
+                  isCustomSelected && styles.presetChipActive,
+                  pressed && styles.pressed,
+                ]}>
+                <Text
+                  style={[
+                    styles.presetChipText,
+                    isCustomSelected && styles.presetChipTextActive,
+                  ]}>
+                  {CUSTOM_CLASSROOM_SLOT.label}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+
           <View style={styles.twoColumnRow}>
             <View style={styles.halfColumn}>
               <Text style={styles.label}>ชั้นเรียน</Text>
@@ -225,7 +287,13 @@ export function ClassroomForm({
                 <TextInput
                   style={[styles.textInput, styles.centeredInput]}
                   value={grade}
-                  onChangeText={setGrade}
+                  onChangeText={(text) => {
+                    setGrade(text);
+                    const label = formatClassroomLabel(text, room);
+                    setIsCustomSelected(
+                      !DEFAULT_CLASSROOM_OPTIONS.some((opt) => opt.label === label)
+                    );
+                  }}
                   placeholder="4"
                   placeholderTextColor={ClassroomColors.textSecondary}
                   keyboardType="number-pad"
@@ -240,7 +308,13 @@ export function ClassroomForm({
                 <TextInput
                   style={[styles.textInput, styles.centeredInput]}
                   value={room}
-                  onChangeText={setRoom}
+                  onChangeText={(text) => {
+                    setRoom(text);
+                    const label = formatClassroomLabel(grade, text);
+                    setIsCustomSelected(
+                      !DEFAULT_CLASSROOM_OPTIONS.some((opt) => opt.label === label)
+                    );
+                  }}
                   placeholder="2"
                   placeholderTextColor={ClassroomColors.textSecondary}
                   keyboardType="number-pad"

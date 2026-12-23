@@ -94,6 +94,32 @@ export const classroomFormStyles = StyleSheet.create({
     textAlign: 'center',
     fontWeight: '600',
   },
+  presetRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 12,
+  },
+  presetChip: {
+    backgroundColor: ClassroomColors.white,
+    borderRadius: 999,
+    borderWidth: 1.5,
+    borderColor: ClassroomColors.surface,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  presetChipActive: {
+    backgroundColor: ClassroomColors.surface,
+    borderColor: ClassroomColors.surface,
+  },
+  presetChipText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: ClassroomColors.textPrimary,
+  },
+  presetChipTextActive: {
+    color: ClassroomColors.white,
+  },
   addStudentRow: {
     flexDirection: 'row',
     alignItems: 'center',
