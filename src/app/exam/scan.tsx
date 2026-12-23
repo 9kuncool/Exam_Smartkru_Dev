@@ -72,7 +72,12 @@ export default function ExamScanScreen() {
         <View style={styles.cameraFrame}>
           <CameraView style={styles.camera} facing="back" ratio="4:3" />
           <View pointerEvents="none" style={styles.guideOverlay}>
-            <View style={styles.paperGuideBox} />
+            <View style={styles.paperGuideBox}>
+              <View style={[styles.cornerMark, styles.cornerTopLeft]} />
+              <View style={[styles.cornerMark, styles.cornerTopRight]} />
+              <View style={[styles.cornerMark, styles.cornerBottomLeft]} />
+              <View style={[styles.cornerMark, styles.cornerBottomRight]} />
+            </View>
           </View>
         </View>
       </View>
