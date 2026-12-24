@@ -1,7 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useState } from 'react';
-import { Alert, FlatList, Modal, Pressable, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useClassrooms } from '@/features/classroom/classroom-store';
@@ -12,7 +11,6 @@ import { classroomDetailStyles as styles } from '@/styles/classroom/detail.style
 export default function ClassroomDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { getClassroomById, deleteClassroom } = useClassrooms();
-  const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
 
   // TODO(API): เมื่อเชื่อมต่อ API จริง ให้ดึงข้อมูลห้องเรียนล่าสุดจาก classroomApi.fetchClassroomById(id)
   const classroom = id ? getClassroomById(id) : undefined;
@@ -55,8 +53,7 @@ export default function ClassroomDetailScreen() {
   };
 
   const handleOpenStudentDetail = (student: Student) => {
-    // TODO(API): หากต้องดูข้อมูลเพิ่มเติมของนักเรียน ให้เรียก classroomApi.fetchStudentById(student.id)
-    setSelectedStudent(student);
+    router.push({ pathname: '/student/[id]', params: { id: student.id } });
   };
 
   const renderStudentRow = ({ item }: { item: Student }) => (
@@ -174,43 +171,6 @@ export default function ClassroomDetailScreen() {
           />
         </View>
       </View>
-
-      <Modal
-        visible={selectedStudent !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setSelectedStudent(null)}>
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => setSelectedStudent(null)}>
-          <Pressable style={styles.modalCard} onPress={() => undefined}>
-            <Text style={styles.modalTitle}>ข้อมูลนักเรียน</Text>
-
-            <View style={styles.modalRow}>
-              <Text style={styles.modalLabel}>รหัสนักเรียน</Text>
-              <Text style={styles.modalValue}>{selectedStudent?.studentCode}</Text>
-            </View>
-
-            <View style={styles.modalRow}>
-              <Text style={styles.modalLabel}>ชื่อ - นามสกุล</Text>
-              <Text style={styles.modalValue}>{selectedStudent?.fullName}</Text>
-            </View>
-
-            <View style={styles.modalRow}>
-              <Text style={styles.modalLabel}>ชั้นเรียน / ห้อง</Text>
-              <Text style={styles.modalValue}>
-                มัธยมศึกษาปีที่ {classroom.grade} ห้องที่ {classroom.room}
-              </Text>
-            </View>
-
-            <Pressable
-              onPress={() => setSelectedStudent(null)}
-              style={({ pressed }) => [styles.modalCloseButton, pressed && styles.pressed]}>
-              <Text style={styles.modalCloseText}>ปิด</Text>
-            </Pressable>
-          </Pressable>
-        </Pressable>
-      </Modal>
     </SafeAreaView>
   );
 }
