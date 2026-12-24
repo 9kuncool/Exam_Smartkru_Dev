@@ -113,6 +113,27 @@ export const examScanStyles = StyleSheet.create({
     borderWidth: 6,
     backgroundColor: 'rgba(34, 197, 94, 0.25)',
   },
+  outlineSide: {
+    position: 'absolute',
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#22C55E',
+  },
+  scoreBadge: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    alignItems: 'flex-end',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    backgroundColor: 'rgba(17, 24, 39, 0.85)',
+  },
+  scoreBadgeText: {
+    color: '#4ADE80',
+    fontSize: 22,
+    fontWeight: '700',
+  },
   cornerMark: {
     position: 'absolute',
     width: 22,

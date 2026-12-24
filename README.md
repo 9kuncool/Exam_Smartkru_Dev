@@ -1,8 +1,36 @@
-# Welcome to your Expo app 👋
+# Exam Smartkru
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+An app for teachers. It scans paper answer sheets with the phone camera and gives the scores.
+
+## Built with
+
+| Part | Technology | Folder |
+| --- | --- | --- |
+| Mobile app | React Native with [Expo](https://expo.dev) (not Flutter) | `src` |
+| API | NestJS, Drizzle ORM and PostgreSQL | [`backend`](backend/README.md) |
+| Sheet scanner | Python, OpenCV and ONNX models | [`model/green`](model/green/README.md) |
+
+## What is missing
+
+The scan screen works: it finds the sheet, takes the photo, reads the answers and shows the score. These parts are not made yet:
+
+| Missing | How it is now |
+| --- | --- |
+| App connected to the API | The screens show sample data. The API in `backend` is ready but not used |
+| Saving the scores | The results are lost when the teacher leaves the scan screen |
+| Data kept on the phone | Everything the teacher adds is lost when the app closes |
+| Scanning without internet | The photos go to `serve.py` on a computer. The scanner does not run on the phone yet |
+| Login | Neither the app nor the API has one |
+| Excel and PDF export | The buttons only show a message |
+| Answer sheets made as PDF | The teacher uses sheets from a shop |
+| QR code on the sheet | Sheets are matched to students by their order, so they must be scanned in number order |
+| Correcting a saved score | Not possible |
+| Admin website | Not started |
+| Automatic tests | Only the score calculation in `backend` has a test. No Maestro tests for the app and no PyTest for the scanner |
 
 ## Get started
+
+The scan screen also needs the scanner. `npx expo start` starts it too, once `model/.venv` is set up (see [`model`](model/README.md)).
 
 1. Install dependencies
 

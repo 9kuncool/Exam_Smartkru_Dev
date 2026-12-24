@@ -2,8 +2,8 @@ import { FlatList, Pressable, Text, View, type TextStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { examScanStyles as styles } from '@/styles/exam/scan.styles';
-import { getScore, type ScannedSheet, type ScanRow } from './scan-order';
-import { getTotalScore, type Exam } from './types';
+import { describeSheet, type ScannedSheet, type ScanRow } from './scan-order';
+import type { Exam } from './types';
 
 interface ScanListProps {
   exam: Exam;
@@ -12,7 +12,6 @@ interface ScanListProps {
   onRetake: (sheet: ScannedSheet) => void;
   onRetry: (sheet: ScannedSheet) => void;
   onRemove: (sheet: ScannedSheet) => void;
-  onToggleAbsent: (studentId: string) => void;
   onContinue: () => void;
   onFinish: () => void;
 }
@@ -25,21 +24,9 @@ export function ScanList({
   onRetake,
   onRetry,
   onRemove,
-  onToggleAbsent,
   onContinue,
   onFinish,
 }: ScanListProps) {
-  const describe = ({ sheet, isAbsent }: ScanRow): string => {
-    if (isAbsent) return 'ขาดสอบ';
-    if (!sheet) return 'ยังไม่มีกระดาษ';
-    if (sheet.status === 'reading') return 'กำลังอ่าน...';
-    if (sheet.status === 'failed') return 'เชื่อมต่อตัวอ่านไม่ได้';
-    if (!sheet.reading) return 'อ่านไม่ได้ กรุณาถ่ายใหม่';
-    const toCheck = sheet.reading.answers.filter((answer) => answer === '').length;
-    const score = `${getScore(exam, sheet.reading.answers)}/${getTotalScore(exam.questions)}`;
-    return toCheck > 0 ? `${score} • ต้องตรวจสอบ ${toCheck} ข้อ` : score;
-  };
-
   const action = (label: string, onPress: () => void, style: TextStyle = styles.listActionText) => (
     <Pressable
       onPress={onPress}
@@ -53,16 +40,13 @@ export function ScanList({
     <SafeAreaView style={styles.resultScreen} edges={['top', 'bottom', 'left', 'right']}>
       <View style={styles.resultHeader}>
         <Text style={styles.resultScore}>ผลการสแกน</Text>
-        <Text style={styles.resultHint}>
-          กระดาษจับคู่ตามลำดับเลขที่ ถ้านักเรียนไม่มีกระดาษให้กด &quot;ขาดสอบ&quot;
-        </Text>
+        <Text style={styles.resultHint}>กระดาษจับคู่ตามลำดับเลขที่</Text>
       </View>
 
       <FlatList
         data={rows}
         keyExtractor={(row) => row.key}
         contentContainerStyle={styles.resultList}
-        ListEmptyComponent={<Text style={styles.resultHint}>ยังไม่มีกระดาษที่ถ่าย</Text>}
         renderItem={({ item: row }) => {
           const { sheet, student } = row;
           return (
@@ -76,18 +60,19 @@ export function ScanList({
                 <Text style={styles.listNameText}>
                   {student?.fullName ?? 'ไม่มีชื่อในรายการห้องเรียน'}
                 </Text>
-                <Text
-                  style={
-                    sheet?.status === 'failed' || sheet?.status === 'not-found'
-                      ? styles.resultWarning
-                      : styles.resultHint
-                  }>
-                  {describe(row)}
-                </Text>
+                {sheet && (
+                  <Text
+                    style={
+                      sheet.status === 'failed' || sheet.status === 'not-found'
+                        ? styles.resultWarning
+                        : styles.resultHint
+                    }>
+                    {describeSheet(exam, sheet)}
+                  </Text>
+                )}
               </Pressable>
               {sheet?.status === 'failed' && action('ลองอีกครั้ง', () => onRetry(sheet))}
               {sheet?.status === 'not-found' && action('ถ่ายใหม่', () => onRetake(sheet))}
-              {student && action(row.isAbsent ? 'มาสอบ' : 'ขาดสอบ', () => onToggleAbsent(student.id))}
               {sheet && action('ลบ', () => onRemove(sheet), styles.listDeleteText)}
             </View>
           );

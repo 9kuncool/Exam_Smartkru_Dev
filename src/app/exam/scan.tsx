@@ -1,15 +1,17 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { router, useLocalSearchParams, useNavigation, usePreventRemove } from 'expo-router';
+import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, Text, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useClassrooms } from '@/features/classroom/classroom-store';
 import { useExams } from '@/features/exam/exam-store';
 import { ScanList } from '@/features/exam/scan-list';
-import { matchInOrder } from '@/features/exam/scan-order';
+import type { SheetPhoto, SheetReading } from '@/features/exam/scan-api';
+import { describeSheet, matchInOrder } from '@/features/exam/scan-order';
 import { ScanResult } from '@/features/exam/scan-result';
+import { SheetOutline } from '@/features/exam/sheet-outline';
 import { useAutoCapture } from '@/features/exam/use-auto-capture';
 import { useScanQueue } from '@/features/exam/use-scan-queue';
 import { ExamColors } from '@/styles/exam/colors';
@@ -17,7 +19,7 @@ import { examScanStyles as styles } from '@/styles/exam/scan.styles';
 
 const CAPTURED_FLASH_MS = 700;
 /** ด้านยาวของรูป ใหญ่พอให้อ่านได้ชัด และเล็กพอให้ส่งได้เร็ว */
-const PHOTO_SIDE = { min: 1600, max: 2600 };
+const PHOTO_SIDE = { min: 1280, max: 2600 };
 
 /** เลือกขนาดรูป 4:3 ที่เล็กที่สุดที่ยังอ่านได้ชัด undefined คือใช้ค่าปกติของกล้อง */
 async function choosePictureSize(camera: CameraView | null): Promise<string | undefined> {
@@ -31,6 +33,12 @@ async function choosePictureSize(camera: CameraView | null): Promise<string | un
     .sort((a, b) => a.sides[0] - b.sides[0])[0]?.name;
 }
 
+/** กลับหน้าก่อน หรือไปหน้าแรกเมื่อไม่มีหน้าก่อน เช่น หลังโหลดแอปใหม่ในหน้านี้ */
+function goBack() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/');
+}
+
 export default function ExamScanScreen() {
   const { examId } = useLocalSearchParams<{ examId?: string }>();
   const { getExamById } = useExams();
@@ -42,9 +50,8 @@ export default function ExamScanScreen() {
   const [view, setView] = useState<'camera' | 'list'>('camera');
   const [openSheetId, setOpenSheetId] = useState<number | null>(null);
   const [retakeId, setRetakeId] = useState<number | null>(null);
-  const [absentIds, setAbsentIds] = useState<ReadonlySet<string>>(new Set());
   const [isFlashing, setIsFlashing] = useState(false);
-  const [isFinished, setIsFinished] = useState(false);
+  const [isLeaving, setIsLeaving] = useState(false);
 
   const { classrooms } = useClassrooms();
   const { sheets, addPhoto, removeSheet, retrySheet, saveReading } = useScanQueue(exam);
@@ -55,10 +62,7 @@ export default function ExamScanScreen() {
       ),
     [classrooms, exam]
   );
-  const rows = useMemo(
-    () => matchInOrder(students, absentIds, sheets),
-    [students, absentIds, sheets]
-  );
+  const rows = useMemo(() => matchInOrder(students, sheets), [students, sheets]);
 
   const showCamera = () => {
     setIsCameraReady(false);
@@ -66,8 +70,8 @@ export default function ExamScanScreen() {
   };
 
   const handleCapture = useCallback(
-    (photo: string) => {
-      addPhoto(photo, retakeId);
+    (photo: SheetPhoto, reading?: SheetReading) => {
+      addPhoto(photo, retakeId, reading);
       Vibration.vibrate(80);
       setIsFlashing(true);
       setTimeout(() => setIsFlashing(false), CAPTURED_FLASH_MS);
@@ -78,23 +82,32 @@ export default function ExamScanScreen() {
     },
     [addPhoto, retakeId]
   );
-  const { message, captureNow, forgetLastSheet } = useAutoCapture(
+  const { message, corners, captureNow, forgetLastSheet } = useAutoCapture(
     camera,
     isCameraReady && view === 'camera',
+    exam,
     handleCapture
   );
 
-  const navigation = useNavigation();
-  usePreventRemove(sheets.length > 0 && !isFinished, ({ data }) => {
+  const allowLeaving = usePreventRemove(sheets.length > 0 && !isLeaving, ({ repeat }) => {
     Alert.alert('ออกจากหน้าสแกน?', `ผลของกระดาษ ${sheets.length} แผ่นจะหายไป`, [
       { text: 'อยู่ต่อ', style: 'cancel' },
-      { text: 'ออก', style: 'destructive', onPress: () => navigation.dispatch(data.action) },
+      {
+        text: 'ออก',
+        style: 'destructive',
+        onPress: () => {
+          setIsLeaving(true);
+          repeat();
+        },
+      },
     ]);
   });
 
-  useEffect(() => {
-    if (isFinished) router.back();
-  }, [isFinished]);
+  const finish = () => {
+    setIsLeaving(true);
+    allowLeaving();
+    goBack();
+  };
 
   const retake = (sheetId: number) => {
     forgetLastSheet();
@@ -109,7 +122,7 @@ export default function ExamScanScreen() {
         <View style={styles.permissionCard}>
           <Text style={styles.permissionTitle}>ไม่พบข้อมูลข้อสอบ</Text>
           <Pressable
-            onPress={() => router.back()}
+            onPress={goBack}
             style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}>
             <Text style={styles.secondaryButtonText}>ย้อนกลับ</Text>
           </Pressable>
@@ -145,20 +158,13 @@ export default function ExamScanScreen() {
         onRetake={(sheet) => retake(sheet.id)}
         onRetry={(sheet) => retrySheet(sheet.id)}
         onRemove={(sheet) => removeSheet(sheet.id)}
-        onToggleAbsent={(studentId) =>
-          setAbsentIds((current) => {
-            const next = new Set(current);
-            if (!next.delete(studentId)) next.add(studentId);
-            return next;
-          })
-        }
         onContinue={showCamera}
         // TODO(API): บันทึกคะแนนของทุกคนด้วย POST /exams/:id/scores
         onFinish={() => {
-          if (sheets.length === 0) return setIsFinished(true);
+          if (sheets.length === 0) return finish();
           Alert.alert('จบการสแกน?', 'แอปยังไม่ได้เชื่อมต่อกับระบบบันทึกคะแนน ผลการสแกนจะหายไป', [
             { text: 'อยู่ต่อ', style: 'cancel' },
-            { text: 'จบ', style: 'destructive', onPress: () => setIsFinished(true) },
+            { text: 'จบ', style: 'destructive', onPress: finish },
           ]);
         }}
       />
@@ -190,7 +196,7 @@ export default function ExamScanScreen() {
             <Text style={styles.permissionButtonText}>อนุญาตใช้งานกล้อง</Text>
           </Pressable>
           <Pressable
-            onPress={() => router.back()}
+            onPress={goBack}
             style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}>
             <Text style={styles.secondaryButtonText}>ย้อนกลับ</Text>
           </Pressable>
@@ -201,7 +207,10 @@ export default function ExamScanScreen() {
 
   const nextRow =
     rows.find((row) => row.sheet !== null && row.sheet.id === retakeId) ??
-    rows.find((row) => !row.isAbsent && !row.sheet);
+    rows.find((row) => !row.sheet);
+  const latestRow = rows
+    .filter((row) => row.sheet !== null)
+    .sort((a, b) => (b.sheet?.id ?? 0) - (a.sheet?.id ?? 0))[0];
   const readCount = sheets.filter((sheet) => sheet.status === 'done').length;
   const problemCount = sheets.filter((s) => s.status === 'not-found' || s.status === 'failed').length;
 
@@ -209,7 +218,7 @@ export default function ExamScanScreen() {
     <SafeAreaView style={styles.cameraScreen} edges={['top', 'bottom', 'left', 'right']}>
       <View style={styles.topBar}>
         <Pressable
-          onPress={() => router.back()}
+          onPress={goBack}
           style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
           <SymbolView
             name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
@@ -248,6 +257,13 @@ export default function ExamScanScreen() {
               <View style={[styles.cornerMark, styles.cornerBottomRight]} />
             </View>
           </View>
+          <SheetOutline corners={corners} />
+          {latestRow?.sheet && (
+            <View pointerEvents="none" style={styles.scoreBadge}>
+              <Text style={styles.countText}>เลขที่ {latestRow.number}</Text>
+              <Text style={styles.scoreBadgeText}>{describeSheet(exam, latestRow.sheet)}</Text>
+            </View>
+          )}
         </View>
       </View>
 
