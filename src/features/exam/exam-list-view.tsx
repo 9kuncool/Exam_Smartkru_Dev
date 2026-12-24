@@ -34,7 +34,7 @@ export function ExamListView() {
   }, [exams, searchQuery, selectedYear]);
 
   const handleOpenDetail = (id: string) => {
-    router.push({ pathname: '/exam/[id]', params: { id } });
+    router.push({ pathname: '/exam/menu/[id]', params: { id } });
   };
 
   const renderExamCard = ({ item }: { item: Exam }) => (
