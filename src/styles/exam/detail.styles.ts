@@ -135,6 +135,11 @@ export const examDetailStyles = StyleSheet.create({
     shadowRadius: 3,
     elevation: 1,
   },
+  answerTable: {
+    width: '100%',
+    maxWidth: 420,
+    alignSelf: 'center',
+  },
   answerHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -150,20 +155,7 @@ export const examDetailStyles = StyleSheet.create({
     color: ExamColors.textPrimary,
     textAlign: 'center',
   },
-  answerHeaderTotal: {
-    width: 72,
-    fontSize: 13,
-    fontWeight: '700',
-    color: ExamColors.textPrimary,
-    textAlign: 'center',
-    marginLeft: 8,
-  },
-  answerBodyRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-  },
   questionList: {
-    flex: 1,
     gap: 10,
   },
   questionRow: {
@@ -176,12 +168,14 @@ export const examDetailStyles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: ExamColors.textPrimary,
+    textAlign: 'right',
   },
   choicesWrap: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    flexWrap: 'wrap',
+    justifyContent: 'center',
+    flexWrap: 'nowrap',
     gap: 6,
   },
   choiceBubble: {
@@ -219,13 +213,21 @@ export const examDetailStyles = StyleSheet.create({
     fontWeight: '600',
     color: ExamColors.textPrimary,
   },
-  totalBoxWrap: {
-    width: 72,
-    marginLeft: 8,
+  totalFooterRow: {
+    marginTop: 14,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: ExamColors.border,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'flex-end',
+  },
+  totalFooterLabel: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: ExamColors.textPrimary,
   },
   totalBox: {
-    width: '100%',
     backgroundColor: ExamColors.surfaceAccent,
     borderWidth: 1,
     borderColor: ExamColors.border,

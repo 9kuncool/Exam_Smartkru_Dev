@@ -1,8 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { getAnswerCardLayout } from '@/features/exam/answer-layout';
+import { AnswerPagination, QUESTIONS_PER_PAGE } from '@/features/exam/answer-pagination';
 import { useExams } from '@/features/exam/exam-store';
 import {
   formatClassroomLabels,
@@ -14,7 +17,9 @@ import { examDetailStyles as styles } from '@/styles/exam/detail.styles';
 
 export default function ExamDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { width: windowWidth } = useWindowDimensions();
   const { getExamById, deleteExam } = useExams();
+  const [answerPage, setAnswerPage] = useState(1);
 
   // TODO(API): เมื่อเชื่อมต่อ API จริง ให้ดึงข้อมูลข้อสอบล่าสุดจาก examApi.fetchExamById(id)
   const exam = id ? getExamById(id) : undefined;
@@ -36,6 +41,13 @@ export default function ExamDetailScreen() {
 
   const choices = getChoicesForFormat(exam.choiceFormat);
   const totalScore = getTotalScore(exam.questions);
+  const answerLayout = getAnswerCardLayout(windowWidth, choices.length);
+  const totalAnswerPages = Math.max(1, Math.ceil(exam.questions.length / QUESTIONS_PER_PAGE));
+  const safeAnswerPage = Math.min(Math.max(answerPage, 1), totalAnswerPages);
+  const visibleQuestions = exam.questions.slice(
+    (safeAnswerPage - 1) * QUESTIONS_PER_PAGE,
+    safeAnswerPage * QUESTIONS_PER_PAGE
+  );
 
   const handleDuplicate = () => {
     router.push({ pathname: '/exam/create', params: { copyFrom: exam.id } });
@@ -151,20 +163,43 @@ export default function ExamDetailScreen() {
           </Pressable>
         </View>
 
-        <View style={styles.answerCard}>
-          <View style={styles.answerHeaderRow}>
-            <View style={styles.answerHeaderSpacer} />
-            <Text style={styles.answerHeaderScore}>คะแนน</Text>
-            <Text style={styles.answerHeaderTotal}>คะแนนรวม</Text>
-          </View>
+        <View
+          style={[
+            styles.answerCard,
+            { paddingHorizontal: answerLayout.horizontalPadding },
+          ]}>
+          <View style={styles.answerTable}>
+            <View
+              style={[
+                styles.answerHeaderRow,
+                { gap: answerLayout.rowGap },
+              ]}>
+              <View style={{ width: answerLayout.questionNumWidth }} />
+              <View style={styles.answerHeaderSpacer} />
+              <Text
+                style={[
+                  styles.answerHeaderScore,
+                  { width: answerLayout.scoreWidth },
+                ]}>
+                คะแนน
+              </Text>
+            </View>
 
-          <View style={styles.answerBodyRow}>
             <View style={styles.questionList}>
-              {exam.questions.map((question) => (
-                <View key={question.number} style={styles.questionRow}>
-                  <Text style={styles.questionNumber}>{question.number}.</Text>
+              {visibleQuestions.map((question) => (
+                <View
+                  key={question.number}
+                  style={[styles.questionRow, { gap: answerLayout.rowGap }]}>
+                  <Text
+                    style={[
+                      styles.questionNumber,
+                      { width: answerLayout.questionNumWidth },
+                    ]}>
+                    {question.number}.
+                  </Text>
 
-                  <View style={styles.choicesWrap}>
+                  <View
+                    style={[styles.choicesWrap, { gap: answerLayout.choiceGap }]}>
                     {choices.map((choice) => {
                       const isSelected = question.correctChoice === choice;
                       return (
@@ -172,23 +207,54 @@ export default function ExamDetailScreen() {
                           key={choice}
                           style={[
                             styles.choiceBubble,
+                            {
+                              width: answerLayout.bubbleSize,
+                              height: answerLayout.bubbleSize,
+                              borderRadius: answerLayout.bubbleSize / 2,
+                            },
                             isSelected && styles.choiceBubbleActive,
                           ]}>
-                          <Text style={[styles.choiceText, isSelected && styles.choiceTextActive]}>{choice}</Text>
+                          <Text
+                            style={[
+                              styles.choiceText,
+                              { fontSize: answerLayout.bubbleFontSize },
+                              isSelected && styles.choiceTextActive,
+                            ]}>
+                            {choice}
+                          </Text>
                         </View>
                       );
                     })}
                   </View>
 
-                  <View style={styles.scoreBox}>
+                  <View
+                    style={[
+                      styles.scoreBox,
+                      { width: answerLayout.scoreWidth },
+                    ]}>
                     <Text style={styles.scoreText}>{question.score}</Text>
                   </View>
                 </View>
               ))}
             </View>
 
-            <View style={styles.totalBoxWrap}>
-              <View style={styles.totalBox}>
+            <AnswerPagination
+              currentPage={safeAnswerPage}
+              totalItems={exam.questions.length}
+              onPageChange={setAnswerPage}
+            />
+
+            <View
+              style={[
+                styles.totalFooterRow,
+                { gap: answerLayout.rowGap },
+              ]}>
+              <Text style={styles.totalFooterLabel}>คะแนนรวม</Text>
+              <View
+                style={[
+                  styles.totalBox,
+                  { width: answerLayout.scoreWidth },
+                ]}>
                 <Text style={styles.totalBoxText}>{totalScore}</Text>
               </View>
             </View>

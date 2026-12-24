@@ -25,12 +25,13 @@ import {
   getClassroomOptionsWithCustom,
   parseCustomClassroom,
 } from '@/constants/classrooms';
-import { MaxContentWidth } from '@/constants/theme';
 import { useClassrooms } from '@/features/classroom/classroom-store';
 import { ExamDatePickerModal } from '@/features/exam/exam-date-picker';
 import { ExamTimePickerModal } from '@/features/exam/exam-time-picker';
 import { ExamColors } from '@/styles/exam/colors';
 import { examFormStyles as styles } from '@/styles/exam/form.styles';
+import { getAnswerCardLayout } from './answer-layout';
+import { AnswerPagination, QUESTIONS_PER_PAGE } from './answer-pagination';
 import {
   CHOICE_FORMAT_OPTIONS,
   getChoicesForFormat,
@@ -159,50 +160,22 @@ export function ExamForm({
   const [showFormatPicker, setShowFormatPicker] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
+  const [answerPage, setAnswerPage] = useState(1);
 
   const { width: windowWidth } = useWindowDimensions();
   const choices = useMemo(() => getChoicesForFormat(choiceFormat), [choiceFormat]);
   const totalScore = useMemo(() => getTotalScore(questions), [questions]);
+  const totalAnswerPages = Math.max(1, Math.ceil(questions.length / QUESTIONS_PER_PAGE));
+  const safeAnswerPage = Math.min(Math.max(answerPage, 1), totalAnswerPages);
+  const visibleQuestions = useMemo(() => {
+    const startIndex = (safeAnswerPage - 1) * QUESTIONS_PER_PAGE;
+    return questions.slice(startIndex, startIndex + QUESTIONS_PER_PAGE);
+  }, [questions, safeAnswerPage]);
 
-  const answerLayout = useMemo(() => {
-    const cardWidth = Math.min(windowWidth, MaxContentWidth) - 32;
-    const horizontalPadding = cardWidth < 360 ? 10 : 12;
-    const innerWidth = Math.max(cardWidth - horizontalPadding * 2 - 2, 240);
-
-    const rowGap = cardWidth < 360 ? 4 : 6;
-    const questionNumWidth = cardWidth < 360 ? 22 : 24;
-    const scoreWidth = Math.min(60, Math.max(46, Math.round(innerWidth * 0.16)));
-    const totalWidth = Math.min(72, Math.max(58, Math.round(innerWidth * 0.2)));
-    const totalMarginLeft = cardWidth < 360 ? 6 : 8;
-
-    const choiceCount = Math.max(choices.length, 1);
-    const choiceGap = cardWidth < 360 ? 4 : 6;
-    const availableForChoices =
-      innerWidth -
-      questionNumWidth -
-      rowGap -
-      scoreWidth -
-      rowGap -
-      totalWidth -
-      totalMarginLeft;
-    const maxBubble = Math.floor(
-      (availableForChoices - choiceGap * (choiceCount - 1)) / choiceCount
-    );
-    const bubbleSize = Math.min(34, Math.max(22, maxBubble));
-    const bubbleFontSize = bubbleSize <= 24 ? 11 : bubbleSize <= 28 ? 12 : 13;
-
-    return {
-      horizontalPadding,
-      rowGap,
-      questionNumWidth,
-      scoreWidth,
-      totalWidth,
-      totalMarginLeft,
-      choiceGap,
-      bubbleSize,
-      bubbleFontSize,
-    };
-  }, [choices.length, windowWidth]);
+  const answerLayout = useMemo(
+    () => getAnswerCardLayout(windowWidth, choices.length),
+    [choices.length, windowWidth]
+  );
 
   const handleQuestionCountChange = (text: string) => {
     setQuestionCountText(text);
@@ -665,30 +638,25 @@ export function ExamForm({
               styles.answerCard,
               { paddingHorizontal: answerLayout.horizontalPadding },
             ]}>
-            <View style={styles.answerHeaderRow}>
-              <View style={styles.answerHeaderSpacer} />
-              <Text
+            <View style={styles.answerTable}>
+              <View
                 style={[
-                  styles.answerHeaderScore,
-                  { width: answerLayout.scoreWidth },
+                  styles.answerHeaderRow,
+                  { gap: answerLayout.rowGap },
                 ]}>
-                คะแนน
-              </Text>
-              <Text
-                style={[
-                  styles.answerHeaderTotal,
-                  {
-                    width: answerLayout.totalWidth,
-                    marginLeft: answerLayout.totalMarginLeft,
-                  },
-                ]}>
-                คะแนนรวม
-              </Text>
-            </View>
+                <View style={{ width: answerLayout.questionNumWidth }} />
+                <View style={styles.answerHeaderSpacer} />
+                <Text
+                  style={[
+                    styles.answerHeaderScore,
+                    { width: answerLayout.scoreWidth },
+                  ]}>
+                  คะแนน
+                </Text>
+              </View>
 
-            <View style={styles.answerBodyRow}>
               <View style={styles.questionList}>
-                {questions.map((question) => (
+                {visibleQuestions.map((question) => (
                   <View
                     key={question.number}
                     style={[styles.questionRow, { gap: answerLayout.rowGap }]}>
@@ -747,15 +715,23 @@ export function ExamForm({
                 ))}
               </View>
 
+              <AnswerPagination
+                currentPage={safeAnswerPage}
+                totalItems={questions.length}
+                onPageChange={setAnswerPage}
+              />
+
               <View
                 style={[
-                  styles.totalBoxWrap,
-                  {
-                    width: answerLayout.totalWidth,
-                    marginLeft: answerLayout.totalMarginLeft,
-                  },
+                  styles.totalFooterRow,
+                  { gap: answerLayout.rowGap },
                 ]}>
-                <View style={styles.totalBox}>
+                <Text style={styles.totalFooterLabel}>คะแนนรวม</Text>
+                <View
+                  style={[
+                    styles.totalBox,
+                    { width: answerLayout.scoreWidth },
+                  ]}>
                   <Text style={styles.totalBoxText}>{totalScore}</Text>
                 </View>
               </View>
