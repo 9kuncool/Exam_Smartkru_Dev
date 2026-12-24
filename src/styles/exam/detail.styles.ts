@@ -242,24 +242,26 @@ export const examDetailStyles = StyleSheet.create({
     fontWeight: '700',
     color: ExamColors.textPrimary,
   },
-  checkExamRow: {
+  bottomActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
     marginTop: 14,
-    alignItems: 'flex-start',
   },
-  checkExamButton: {
+  bottomActionButton: {
+    flex: 1,
     backgroundColor: ExamColors.primary,
     borderRadius: 12,
-    paddingHorizontal: 18,
-    minHeight: 42,
+    minHeight: 46,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.12,
     shadowRadius: 2,
     elevation: 2,
   },
-  checkExamButtonText: {
+  bottomActionButtonText: {
     color: ExamColors.white,
     fontSize: 15,
     fontWeight: '700',

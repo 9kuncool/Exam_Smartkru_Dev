@@ -80,10 +80,6 @@ export default function ExamDetailScreen() {
     router.push({ pathname: '/exam/scores/[id]', params: { id: exam.id } });
   };
 
-  const handleCheckExam = () => {
-    router.push({ pathname: '/exam/scan', params: { examId: exam.id } });
-  };
-
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
       <ScrollView
@@ -112,16 +108,6 @@ export default function ExamDetailScreen() {
                 size={18}
                 tintColor={ExamColors.white}
               />
-            </Pressable>
-            <Pressable
-              onPress={handleEdit}
-              style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}>
-              <Text style={styles.actionButtonText}>แก้ไข</Text>
-            </Pressable>
-            <Pressable
-              onPress={handleDelete}
-              style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}>
-              <Text style={styles.actionButtonText}>ลบ</Text>
             </Pressable>
           </View>
         </View>
@@ -261,11 +247,16 @@ export default function ExamDetailScreen() {
           </View>
         </View>
 
-        <View style={styles.checkExamRow}>
+        <View style={styles.bottomActions}>
           <Pressable
-            onPress={handleCheckExam}
-            style={({ pressed }) => [styles.checkExamButton, pressed && styles.pressed]}>
-            <Text style={styles.checkExamButtonText}>ตรวจข้อสอบ</Text>
+            onPress={handleEdit}
+            style={({ pressed }) => [styles.bottomActionButton, pressed && styles.pressed]}>
+            <Text style={styles.bottomActionButtonText}>แก้ไข</Text>
+          </Pressable>
+          <Pressable
+            onPress={handleDelete}
+            style={({ pressed }) => [styles.bottomActionButton, pressed && styles.pressed]}>
+            <Text style={styles.bottomActionButtonText}>ลบ</Text>
           </Pressable>
         </View>
       </ScrollView>

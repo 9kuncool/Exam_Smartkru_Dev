@@ -8,6 +8,7 @@ import {
   RefreshControl,
   ScrollView,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,7 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { ExamStudentScore } from '@/data_mock/exam-scores.mock';
 import { examApi } from '@/features/exam/exam-api';
 import { useExams } from '@/features/exam/exam-store';
-import { formatClassroomLabels } from '@/features/exam/types';
+import { formatClassroomLabels, getChoicesForFormat } from '@/features/exam/types';
 import { ExamColors } from '@/styles/exam/colors';
 import { examScoresStyles as styles } from '@/styles/exam/scores.styles';
 
@@ -26,6 +27,8 @@ export default function ExamScoresScreen() {
 
   const [selectedClassroom, setSelectedClassroom] = useState<string>('ทั้งหมด');
   const [scores, setScores] = useState<ExamStudentScore[]>([]);
+  const [draftScores, setDraftScores] = useState<ExamStudentScore[]>([]);
+  const [isEditing, setIsEditing] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [selectedStudentScore, setSelectedStudentScore] =
     useState<ExamStudentScore | null>(null);
@@ -70,17 +73,19 @@ export default function ExamScoresScreen() {
     };
   }, [exam, selectedClassroom]);
 
+  const displayedScores = isEditing ? draftScores : scores;
+
   const stats = useMemo(() => {
-    if (scores.length === 0) {
+    if (displayedScores.length === 0) {
       return { max: 0, min: 0, mean: '0' };
     }
-    const values = scores.map((item) => item.score);
+    const values = displayedScores.map((item) => item.score);
     const max = Math.max(...values);
     const min = Math.min(...values);
     const meanVal = values.reduce((sum, v) => sum + v, 0) / values.length;
     const mean = Number.isInteger(meanVal) ? String(meanVal) : meanVal.toFixed(1);
     return { max, min, mean };
-  }, [scores]);
+  }, [displayedScores]);
 
   if (!exam) {
     return (
@@ -98,7 +103,37 @@ export default function ExamScoresScreen() {
   }
 
   const handleEdit = () => {
-    // TODO(API): เพิ่มการแก้ไขคะแนนนักเรียนภายหลัง
+    setDraftScores(scores.map((item) => ({ ...item })));
+    setIsEditing(true);
+  };
+
+  const handleSaveEdit = () => {
+    // TODO(API): ส่ง draftScores ไปบันทึกที่ backend ผ่าน examApi
+    setScores(draftScores);
+    setDraftScores([]);
+    setIsEditing(false);
+  };
+
+  const handleCancelEdit = () => {
+    setDraftScores([]);
+    setIsEditing(false);
+  };
+
+  const handleRescan = () => {
+    router.push({ pathname: '/exam/scan', params: { examId: exam.id } });
+  };
+
+  const handleScoreChange = (scoreId: string, text: string) => {
+    const cleaned = text.replace(/[^0-9.]/g, '');
+    const parsed = cleaned === '' ? 0 : Number.parseFloat(cleaned);
+    if (Number.isNaN(parsed)) return;
+    setDraftScores((prev) =>
+      prev.map((item) =>
+        item.id === scoreId
+          ? { ...item, score: Math.min(Math.max(parsed, 0), item.totalScore) }
+          : item
+      )
+    );
   };
 
   const handleDelete = () => {
@@ -135,6 +170,8 @@ export default function ExamScoresScreen() {
       `เตรียมส่งออกคะแนน ${exam.subjectCode} ${exam.subjectName} เป็นไฟล์ Excel`
     );
   };
+
+  const choices = getChoicesForFormat(exam.choiceFormat);
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
@@ -189,20 +226,34 @@ export default function ExamScoresScreen() {
             <View style={styles.scoreCardHeader}>
               <Text style={styles.scoreCardTitle}>คะแนนนักเรียน</Text>
 
-              <View style={styles.exportRow}>
+              {isEditing ? (
                 <Pressable
-                  onPress={handleExportExcel}
-                  accessibilityLabel="ส่งออก Excel"
-                  style={({ pressed }) => [styles.exportExcelButton, pressed && styles.pressed]}>
-                  <Text style={styles.exportButtonText}>XLS</Text>
+                  onPress={handleRescan}
+                  accessibilityLabel="ตรวจใหม่"
+                  style={({ pressed }) => [styles.rescanButton, pressed && styles.pressed]}>
+                  <SymbolView
+                    name={{ ios: 'viewfinder', android: 'document_scanner', web: 'document_scanner' }}
+                    size={16}
+                    tintColor={ExamColors.primary}
+                  />
+                  <Text style={styles.rescanButtonText}>ตรวจใหม่</Text>
                 </Pressable>
-                <Pressable
-                  onPress={handleExportPdf}
-                  accessibilityLabel="ส่งออก PDF"
-                  style={({ pressed }) => [styles.exportPdfButton, pressed && styles.pressed]}>
-                  <Text style={styles.exportButtonText}>PDF</Text>
-                </Pressable>
-              </View>
+              ) : (
+                <View style={styles.exportRow}>
+                  <Pressable
+                    onPress={handleExportExcel}
+                    accessibilityLabel="ส่งออก Excel"
+                    style={({ pressed }) => [styles.exportExcelButton, pressed && styles.pressed]}>
+                    <Text style={styles.exportButtonText}>XLS</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={handleExportPdf}
+                    accessibilityLabel="ส่งออก PDF"
+                    style={({ pressed }) => [styles.exportPdfButton, pressed && styles.pressed]}>
+                    <Text style={styles.exportButtonText}>PDF</Text>
+                  </Pressable>
+                </View>
+              )}
             </View>
 
             {exam.classroomLabels.length > 1 ? (
@@ -243,14 +294,15 @@ export default function ExamScoresScreen() {
               </View>
             </View>
 
-            {scores.length > 0 ? (
-              scores.map((item) => (
+            {displayedScores.length > 0 ? (
+              displayedScores.map((item) => (
                 <Pressable
                   key={item.id}
-                  onPress={() => setSelectedStudentScore(item)}
+                  onPress={() => !isEditing && setSelectedStudentScore(item)}
+                  disabled={isEditing}
                   style={({ pressed }) => [
                     styles.tableRow,
-                    pressed && styles.tableRowPressed,
+                    !isEditing && pressed && styles.tableRowPressed,
                   ]}>
                   <View style={styles.colCode}>
                     <Text style={styles.cellText} numberOfLines={1}>
@@ -265,7 +317,17 @@ export default function ExamScoresScreen() {
                   </View>
 
                   <View style={styles.colScore}>
-                    <Text style={styles.cellScoreText}>{item.score}</Text>
+                    {isEditing ? (
+                      <TextInput
+                        style={styles.scoreEditInput}
+                        value={String(item.score)}
+                        onChangeText={(text) => handleScoreChange(item.id, text)}
+                        keyboardType="decimal-pad"
+                        selectTextOnFocus
+                      />
+                    ) : (
+                      <Text style={styles.cellScoreText}>{item.score}</Text>
+                    )}
                   </View>
                 </Pressable>
               ))
@@ -291,22 +353,45 @@ export default function ExamScoresScreen() {
             </View>
 
             <View style={styles.bottomActions}>
-              <Pressable
-                onPress={handleEdit}
-                style={({ pressed }) => [
-                  styles.bottomActionButton,
-                  pressed && styles.pressed,
-                ]}>
-                <Text style={styles.bottomActionButtonText}>แก้ไข</Text>
-              </Pressable>
-              <Pressable
-                onPress={handleDelete}
-                style={({ pressed }) => [
-                  styles.bottomActionButton,
-                  pressed && styles.pressed,
-                ]}>
-                <Text style={styles.bottomActionButtonText}>ลบ</Text>
-              </Pressable>
+              {isEditing ? (
+                <>
+                  <Pressable
+                    onPress={handleSaveEdit}
+                    style={({ pressed }) => [
+                      styles.bottomActionButton,
+                      pressed && styles.pressed,
+                    ]}>
+                    <Text style={styles.bottomActionButtonText}>บันทึก</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={handleCancelEdit}
+                    style={({ pressed }) => [
+                      styles.bottomCancelButton,
+                      pressed && styles.pressed,
+                    ]}>
+                    <Text style={styles.bottomCancelButtonText}>ยกเลิก</Text>
+                  </Pressable>
+                </>
+              ) : (
+                <>
+                  <Pressable
+                    onPress={handleEdit}
+                    style={({ pressed }) => [
+                      styles.bottomActionButton,
+                      pressed && styles.pressed,
+                    ]}>
+                    <Text style={styles.bottomActionButtonText}>แก้ไข</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={handleDelete}
+                    style={({ pressed }) => [
+                      styles.bottomActionButton,
+                      pressed && styles.pressed,
+                    ]}>
+                    <Text style={styles.bottomActionButtonText}>ลบ</Text>
+                  </Pressable>
+                </>
+              )}
           </View>
         </View>
       </ScrollView>
@@ -335,20 +420,60 @@ export default function ExamScoresScreen() {
               </Text>
             </View>
 
-            <ScrollView style={styles.answerListScroll}>
+            <View style={styles.answerLegendRow}>
+              <View style={styles.answerLegendItem}>
+                <View style={[styles.answerLegendDot, styles.answerBubbleCorrect]} />
+                <Text style={styles.answerLegendText}>ถูก</Text>
+              </View>
+              <View style={styles.answerLegendItem}>
+                <View style={[styles.answerLegendDot, styles.answerBubbleWrong]} />
+                <Text style={styles.answerLegendText}>ผิด</Text>
+              </View>
+              <View style={styles.answerLegendItem}>
+                <View style={[styles.answerLegendDot, styles.answerBubbleKey]} />
+                <Text style={styles.answerLegendText}>เฉลย</Text>
+              </View>
+            </View>
+
+            <ScrollView style={styles.answerListScroll} showsVerticalScrollIndicator={false}>
               {selectedStudentScore?.answers.map((answer, idx) => {
                 const keyAnswer = exam.questions[idx]?.correctChoice ?? '-';
                 const isCorrect = answer === keyAnswer;
                 return (
                   <View key={`ans-${idx}`} style={styles.answerItemRow}>
-                    <Text style={styles.answerItemNumber}>ข้อ {idx + 1}</Text>
-                    <Text style={styles.answerItemValue}>
-                      ตอบ {answer} (เฉลย {keyAnswer})
-                    </Text>
+                    <Text style={styles.answerItemNumber}>{idx + 1}.</Text>
+
+                    <View style={styles.answerBubblesWrap}>
+                      {choices.map((choice) => {
+                        const isSelected = answer === choice;
+                        const isKey = keyAnswer === choice;
+                        return (
+                          <View
+                            key={choice}
+                            style={[
+                              styles.answerBubble,
+                              isSelected && isCorrect && styles.answerBubbleCorrect,
+                              isSelected && !isCorrect && styles.answerBubbleWrong,
+                              !isSelected && isKey && styles.answerBubbleKey,
+                            ]}>
+                            <Text
+                              style={[
+                                styles.answerBubbleText,
+                                isSelected && styles.answerBubbleTextActive,
+                                !isSelected && isKey && styles.answerBubbleTextKey,
+                              ]}>
+                              {choice}
+                            </Text>
+                          </View>
+                        );
+                      })}
+                    </View>
+
                     <Text
-                      style={
-                        isCorrect ? styles.answerCorrectTag : styles.answerWrongTag
-                      }>
+                      style={[
+                        styles.answerResultTag,
+                        isCorrect ? styles.answerCorrectTag : styles.answerWrongTag,
+                      ]}>
                       {isCorrect ? 'ถูก' : 'ผิด'}
                     </Text>
                   </View>
