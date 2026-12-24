@@ -11,6 +11,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -24,6 +25,7 @@ import {
   getClassroomOptionsWithCustom,
   parseCustomClassroom,
 } from '@/constants/classrooms';
+import { MaxContentWidth } from '@/constants/theme';
 import { useClassrooms } from '@/features/classroom/classroom-store';
 import { ExamDatePickerModal } from '@/features/exam/exam-date-picker';
 import { ExamTimePickerModal } from '@/features/exam/exam-time-picker';
@@ -158,8 +160,49 @@ export function ExamForm({
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
 
+  const { width: windowWidth } = useWindowDimensions();
   const choices = useMemo(() => getChoicesForFormat(choiceFormat), [choiceFormat]);
   const totalScore = useMemo(() => getTotalScore(questions), [questions]);
+
+  const answerLayout = useMemo(() => {
+    const cardWidth = Math.min(windowWidth, MaxContentWidth) - 32;
+    const horizontalPadding = cardWidth < 360 ? 10 : 12;
+    const innerWidth = Math.max(cardWidth - horizontalPadding * 2 - 2, 240);
+
+    const rowGap = cardWidth < 360 ? 4 : 6;
+    const questionNumWidth = cardWidth < 360 ? 22 : 24;
+    const scoreWidth = Math.min(60, Math.max(46, Math.round(innerWidth * 0.16)));
+    const totalWidth = Math.min(72, Math.max(58, Math.round(innerWidth * 0.2)));
+    const totalMarginLeft = cardWidth < 360 ? 6 : 8;
+
+    const choiceCount = Math.max(choices.length, 1);
+    const choiceGap = cardWidth < 360 ? 4 : 6;
+    const availableForChoices =
+      innerWidth -
+      questionNumWidth -
+      rowGap -
+      scoreWidth -
+      rowGap -
+      totalWidth -
+      totalMarginLeft;
+    const maxBubble = Math.floor(
+      (availableForChoices - choiceGap * (choiceCount - 1)) / choiceCount
+    );
+    const bubbleSize = Math.min(34, Math.max(22, maxBubble));
+    const bubbleFontSize = bubbleSize <= 24 ? 11 : bubbleSize <= 28 ? 12 : 13;
+
+    return {
+      horizontalPadding,
+      rowGap,
+      questionNumWidth,
+      scoreWidth,
+      totalWidth,
+      totalMarginLeft,
+      choiceGap,
+      bubbleSize,
+      bubbleFontSize,
+    };
+  }, [choices.length, windowWidth]);
 
   const handleQuestionCountChange = (text: string) => {
     setQuestionCountText(text);
@@ -617,20 +660,48 @@ export function ExamForm({
           </View>
 
           <Text style={styles.label}>กำหนดคำตอบ และคะแนนแต่ละข้อ</Text>
-          <View style={styles.answerCard}>
+          <View
+            style={[
+              styles.answerCard,
+              { paddingHorizontal: answerLayout.horizontalPadding },
+            ]}>
             <View style={styles.answerHeaderRow}>
               <View style={styles.answerHeaderSpacer} />
-              <Text style={styles.answerHeaderScore}>คะแนน</Text>
-              <Text style={styles.answerHeaderTotal}>คะแนนรวม</Text>
+              <Text
+                style={[
+                  styles.answerHeaderScore,
+                  { width: answerLayout.scoreWidth },
+                ]}>
+                คะแนน
+              </Text>
+              <Text
+                style={[
+                  styles.answerHeaderTotal,
+                  {
+                    width: answerLayout.totalWidth,
+                    marginLeft: answerLayout.totalMarginLeft,
+                  },
+                ]}>
+                คะแนนรวม
+              </Text>
             </View>
 
             <View style={styles.answerBodyRow}>
               <View style={styles.questionList}>
                 {questions.map((question) => (
-                  <View key={question.number} style={styles.questionRow}>
-                    <Text style={styles.questionNumber}>{question.number}.</Text>
+                  <View
+                    key={question.number}
+                    style={[styles.questionRow, { gap: answerLayout.rowGap }]}>
+                    <Text
+                      style={[
+                        styles.questionNumber,
+                        { width: answerLayout.questionNumWidth },
+                      ]}>
+                      {question.number}.
+                    </Text>
 
-                    <View style={styles.choicesWrap}>
+                    <View
+                      style={[styles.choicesWrap, { gap: answerLayout.choiceGap }]}>
                       {choices.map((choice) => {
                         const isSelected = question.correctChoice === choice;
                         return (
@@ -640,10 +711,22 @@ export function ExamForm({
                             disabled={isDuplicate}
                             style={({ pressed }) => [
                               styles.choiceBubble,
+                              {
+                                width: answerLayout.bubbleSize,
+                                height: answerLayout.bubbleSize,
+                                borderRadius: answerLayout.bubbleSize / 2,
+                              },
                               isSelected && styles.choiceBubbleActive,
                               pressed && !isDuplicate && styles.pressed,
                             ]}>
-                            <Text style={[styles.choiceText, isSelected && styles.choiceTextActive]}>{choice}</Text>
+                            <Text
+                              style={[
+                                styles.choiceText,
+                                { fontSize: answerLayout.bubbleFontSize },
+                                isSelected && styles.choiceTextActive,
+                              ]}>
+                              {choice}
+                            </Text>
                           </Pressable>
                         );
                       })}
@@ -652,6 +735,7 @@ export function ExamForm({
                     <TextInput
                       style={[
                         styles.scoreInput,
+                        { width: answerLayout.scoreWidth },
                         isDuplicate && styles.textInputDisabled,
                       ]}
                       value={String(question.score)}
@@ -663,7 +747,14 @@ export function ExamForm({
                 ))}
               </View>
 
-              <View style={styles.totalBoxWrap}>
+              <View
+                style={[
+                  styles.totalBoxWrap,
+                  {
+                    width: answerLayout.totalWidth,
+                    marginLeft: answerLayout.totalMarginLeft,
+                  },
+                ]}>
                 <View style={styles.totalBox}>
                   <Text style={styles.totalBoxText}>{totalScore}</Text>
                 </View>
