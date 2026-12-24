@@ -5,21 +5,33 @@ python scan.py photo.jpg --questions 60 --choices "A B C D E"
 """
 import argparse
 import json
+from dataclasses import dataclass, replace
+from functools import lru_cache
 from pathlib import Path
 
 import cv2
 import numpy as np
 
 from bubble import read_bubbles
-from sheet import CHOICES, HEAD_H, LAYOUTS, SHOP, cells
+from sheet import CHOICES, HEAD_H, LAYOUTS, SHOP, Layout, cells
 
 SCALE = 32  # pixels per cell after the table is straightened
 CORNER_INPUT = (288, 384)  # width, height
 YOLO_INPUT = 640
 CROP_CELLS = 0.62  # half size of the square cut around a cell
 CROP_PX = 32
+TABLE_INPUT = (96, 128)  # width, height of the flat table for the direction model
 CORNER_MIN_SCORE = 0.5
-MIN_FIT = 0.04  # below this the printed lines are not where they should be, so the corners must be wrong
+FIT_SCALE = 16  # pixels per cell when the corners are moved to fit the printed lines
+FIT_STEPS = (0.5, 0.25, 0.12, 0.06)  # how far the corners move at first and at the end, in cells
+NUMBER_WEIGHT = 0.3  # how much the dark number columns count, next to the lines
+MOVE_COST = 0.15  # taken off the fit when a corner has moved by one cell
+SURE_FIT = 0.6  # the direction is right when the lines fit this well
+MIN_TURN_FIT = 0.3  # the lines must fit this well to overrule the direction model
+MIN_FIT = 0.3  # below this the printed lines are not where they should be, so the corners must be wrong
+MIN_FIT_UNSURE = 0.5  # the same, when the corner model is not sure about a corner
+ROW_BELOW = 0.1  # the table may be one row too high when the row below it looks this much more like a row than its first row
+MIN_ROW_GAIN = 0.16  # how much better it must be with all rows one lower, see move_down
 EMPTY, MARKED, CANCELLED = 0, 1, 2
 MODEL_DIR = Path(__file__).parent / "models"
 
@@ -45,60 +57,160 @@ def cut_cell(table, x, y):
     return cv2.resize(crop, (CROP_PX, CROP_PX), interpolation=cv2.INTER_AREA)
 
 
-def line_contrast(profiles, lines, spaces, near):
-    """How much darker the expected lines are than the middle of the spaces, from 0 to 1. A line may be a few pixels away."""
-    darkest = cv2.erode(profiles, np.ones((1, 2 * near + 1), np.uint8))
-    at = lambda places: darkest[:, np.round(places).astype(int).clip(0, profiles.shape[1] - 1)].mean()
-    return (at(spaces) - at(lines)) / max(np.median(profiles), 1)
+def find_thin_lines(photo, corners):
+    """From 0 to 1, high where there is a thin dark line. One cell is FIT_SCALE pixels wide in the photo."""
+    lines = cv2.morphologyEx(photo, cv2.MORPH_BLACKHAT, np.ones((7, 7), np.uint8))
+    table = cv2.fillConvexPoly(np.zeros_like(lines), corners.astype(np.int32), 1) == 1
+    # Pen marks are darker than printed lines. The limit is about as dark as a printed line, so the marks do not win.
+    limit = max(np.percentile(lines[table], 85), 1) if table.any() else 1
+    return np.minimum(lines / limit, 1).astype(np.float32)
 
 
-def find_layout(photo, corners):
-    """Return the layout whose lines between the choices are where they should be, and how well they fit."""
-    scores = []
-    for layout in LAYOUTS:
-        table = straighten(photo, corners, 30, layout=layout).astype(np.float32)
-        bands = np.array_split(table[len(table) // 5 : -len(table) // 40], 4)  # lines lean a little on curved paper
-        profiles = np.stack([np.median(band, axis=0) for band in bands])
-        first = np.array([layout.start(b) + layout.number_w for b in range(layout.blocks)])[:, None]
-        lines = (first + np.arange(1, layout.choices)).ravel() * SCALE
-        spaces = (first + np.arange(layout.choices) + 0.5).ravel() * SCALE
-        # The sheet can still be upside down here
-        scores.append(max(line_contrast(np.ascontiguousarray(p), lines, spaces, 3) for p in (profiles, profiles[:, ::-1])))
-    return LAYOUTS[int(np.argmax(scores))], max(scores)
+@lru_cache(4096)
+def line_points(layout, rows, head_h):
+    """Points on the horizontal lines, on the vertical lines, halfway between them, and in the number columns. From 0 to 1 in the table.
 
-
-def find_rows(photo, corners, layout=SHOP, choices=None):
-    """Return the number of rows, the header height measured in rows, and how well they fit.
-
-    Shops print headers from 2 to 3 rows high.
+    Returned as x, y, 1 in one array, and where each of the 5 groups starts.
     """
-    table = straighten(photo, corners, 30, layout=layout).astype(np.float32)
-    # One profile for each group, from the answer cells only. Groups differ a little when the paper is curved.
-    profiles = np.stack([
-        np.median(table[:, round((x + layout.number_w) * SCALE) : round((x + layout.number_w + layout.choices) * SCALE)], axis=1)
-        for x in map(layout.start, range(layout.blocks))
-    ])
-    scores = {}
-    for rows in choices or layout.rows:
-        for head_h in np.arange(1.7, 3.4, 0.05):
-            row = len(table) / (head_h + rows)
-            lines = (head_h + np.arange(1, rows)) * row
-            scores[rows, float(head_h)] = line_contrast(profiles, lines, lines + row / 2, max(round(0.1 * row), 1))
-    best = max(scores, key=scores.get)
-    return *best, scores[best]
+    beside = np.array([0.3])  # not in the middle, where the pen marks are
+    first = np.array([layout.start(b) + layout.number_w for b in range(layout.blocks)])[:, None]
+    x_lines, x_spaces = (first + np.arange(layout.choices + 1)).ravel(), (first + np.arange(layout.choices) + 0.5).ravel()
+    y_lines, y_spaces = head_h + np.arange(rows + 1), head_h + np.arange(rows) + 0.5
+    x_beside = (first[..., None] + np.arange(layout.choices)[:, None] + beside).ravel()
+    y_beside = (head_h + np.arange(rows)[:, None] + beside).ravel()
+    groups = [(x_beside, y_lines), (x_lines, y_beside), (x_beside, y_spaces), (x_spaces, y_beside), (first.ravel() - layout.number_w / 2, y_spaces)]
+    grids = [np.stack(np.meshgrid(x, y)).reshape(2, -1) for x, y in groups]
+    points = np.concatenate(grids, axis=1) / [[layout.table_w], [head_h + rows]]
+    return np.vstack([points, np.ones(points.shape[1])]).astype(np.float32), np.cumsum([0] + [g.shape[1] for g in grids[:-1]])
 
 
-def is_upside_down(table, layout=SHOP):
-    """The number columns are green. When the sheet is upside down they are on the wrong side."""
-    middle = table[round(HEAD_H * SCALE) : -round(HEAD_H * SCALE)]
+def line_fit(lines, shades, corners, points):
+    """How well the printed lines and the dark number columns are where they should be."""
+    matrix = cv2.getPerspectiveTransform(np.float32([(0, 0), (1, 0), (1, 1), (0, 1)]), np.float32(corners))
+    points, starts = points
+    x, y, z = matrix.astype(np.float32) @ points
+    x, y = (x / z).clip(0, lines.shape[1] - 1).astype(np.intp), (y / z).clip(0, lines.shape[0] - 1).astype(np.intp)
+    sizes = np.diff(starts, append=len(x))
+    on_rows, on_columns, off_rows, off_columns, _ = np.add.reduceat(lines[y, x], starts) / sizes
+    shade = np.add.reduceat(shades[y, x], starts) / sizes
+    # A shaken photo can lose the lines in one direction, so each part counts on its own
+    return (on_rows - off_rows + on_columns - off_columns) / 2 + NUMBER_WEIGHT * np.clip((shade[2] - shade[4]) / 50, -1, 1)
 
-    def darkness(img):
-        return np.mean([
-            np.median(img[:, round((x + 0.2) * SCALE) : round((x + layout.number_w - 0.2) * SCALE)])
-            for x in map(layout.start, range(layout.blocks))
-        ])
 
-    return darkness(middle[:, ::-1]) < darkness(middle)
+@dataclass
+class Fit:
+    corners: np.ndarray
+    layout: Layout
+    start: np.ndarray  # corners before they were moved
+    rows: int
+    head_h: float  # shops print headers from 2 to 3 rows high
+    score: float = 0
+
+
+def improve_fit(lines, shades, fit, step, rounds=3):
+    """Move the corners up to a few steps, and change the header and the number column, while the lines fit better. A step is in cells."""
+    top, right, bottom, left = (np.roll(fit.corners, -1, axis=0) - fit.corners)
+    across = (top - bottom) / 2 / fit.layout.table_w * step
+    down = (right - left) / 2 / (fit.head_h + fit.rows) * step
+    blurred = cv2.GaussianBlur(lines, (0, 0), max(step * FIT_SCALE / 2, 0.8))
+
+    def attempt(**change):
+        new = replace(fit, **change)
+        new.score = score(new)
+        return new if new.score > fit.score else fit
+
+    def score(fit):
+        moved = np.linalg.norm(fit.corners - fit.start, axis=1).max() / FIT_SCALE
+        return line_fit(blurred, shades, fit.corners, line_points(fit.layout, fit.rows, fit.head_h)) - MOVE_COST * moved**2
+
+    fit.score = score(fit)
+    for _ in range(rounds):
+        before = fit.score
+        for head_h in np.arange(1.7, 3.4, 0.15) if step == FIT_STEPS[0] else (fit.head_h - step / 2, fit.head_h + step / 2):
+            fit = attempt(head_h=head_h)
+        for number_w in (fit.layout.number_w - step / 5, fit.layout.number_w + step / 5):
+            if 0.85 < number_w < 1.45:
+                fit = attempt(layout=replace(fit.layout, number_w=number_w))
+        for group in ([0], [1], [2], [3], [0, 1], [2, 3], [0, 3], [1, 2]):
+            for x, y in ((0, -1), (0, 1), (-1, 0), (1, 0), (-1, -1), (1, 1), (-1, 1), (1, -1), (0, -2), (0, 2)):
+                corners = fit.corners.copy()
+                corners[group] += x * across + y * down
+                fit = attempt(corners=corners)
+        if fit.score < before * 1.01:
+            break
+    return fit
+
+
+def flat_to_photo(fit, x, y):
+    """Move all points with these x and y from the flat table, in cells, to the photo."""
+    w, h = fit.layout.table_w, fit.head_h + fit.rows
+    matrix = cv2.getPerspectiveTransform(np.float32([(0, 0), (w, 0), (w, h), (0, h)]), np.float32(fit.corners))
+    return cv2.perspectiveTransform(np.stack(np.meshgrid(x, y), axis=-1).reshape(-1, 1, 2).astype(np.float64), matrix)[:, 0]
+
+
+def move_down(lines, shades, fit):
+    """Move all rows down by one when the last header row was taken as the first row.
+
+    The rows look alike, so the lines fit almost as well then, but every answer would be wrong.
+    """
+    blurred = cv2.GaussianBlur(lines, (0, 0), 0.8)
+    numbers = np.array([fit.layout.start(b) for b in range(fit.layout.blocks)])[:, None]
+    choices = numbers + fit.layout.number_w + np.arange(fit.layout.choices + 1)
+
+    def darkness(x, y):
+        x, y = flat_to_photo(fit, x, y).T
+        inside = (x >= 0) & (y >= 0) & (x < lines.shape[1]) & (y < lines.shape[0])
+        return blurred[y[inside].astype(int), x[inside].astype(int)].sum() / len(x)
+
+    def row_fit(row):  # low in the header, because of its letters, and below the table
+        y = fit.head_h + row + np.array([0.2, 0.35, 0.65, 0.8])
+        return darkness(choices, y) - darkness(choices[:, :-1] + 0.5, y)
+
+    def number_line(row):  # the line above a row in the number column. The header has no lines there
+        x, y = numbers + fit.layout.number_w * np.array([0.1, 0.2, 0.8, 0.9]), fit.head_h + row
+        return darkness(x, y) - darkness(x, y + np.array([-0.3, 0.3]))
+
+    if row_fit(fit.rows) < row_fit(0) + ROW_BELOW:
+        return fit
+    lower = np.vstack([fit.corners[:2], flat_to_photo(fit, [0, fit.layout.table_w], fit.head_h + fit.rows + 1)[::-1]])
+    # Either the bottom was too high, or the header is higher than usual
+    fits = [replace(fit, corners=corners, start=corners, head_h=fit.head_h + 1) for corners in (lower, fit.corners)]
+    for step in FIT_STEPS[1:]:
+        fits = [improve_fit(lines, shades, new, step) for new in fits]
+    best = max(fits, key=lambda new: new.score)
+    gain = best.score - fit.score + 0.2 * (number_line(1) - number_line(0))
+    return best if gain > MIN_ROW_GAIN else fit
+
+
+def fit_table(photo, corners, turned, rows=None):
+    """Find the layout, the rows and the header height, and move the corners to where the printed lines fit best.
+
+    turned is what the direction model says. The lines decide when they fit much better the other way.
+    """
+    scale = min(FIT_SCALE * SHOP.table_w / np.linalg.norm(corners[1] - corners[0]), 1)
+    small = cv2.resize(photo, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+    lines = find_thin_lines(small, corners * scale)
+    shades = cv2.GaussianBlur(small, (0, 0), FIT_SCALE / 5).astype(np.float32)
+
+    def best_fit(turned):
+        start = np.roll(corners, 2, axis=0) * scale if turned else corners * scale
+        fits = [Fit(start, layout, start, n, 2.5) for layout in LAYOUTS for n in ([rows] if rows else layout.rows)]
+        for step, rounds, keep in zip(FIT_STEPS, (1, 3, 3, 3), (3, 1, 1, 1)):
+            fits = sorted((improve_fit(lines, shades, fit, step, rounds) for fit in fits), key=lambda fit: -fit.score)[:keep]
+        return fits[0]
+
+    best = best_fit(turned)
+    if best.score < SURE_FIT:
+        other = best_fit(not turned)
+        if other.score > max(1.4 * best.score, MIN_TURN_FIT):
+            best = other
+    best = move_down(lines, shades, best)
+    return replace(best, corners=best.corners / scale)
+
+
+def small_table(photo, corners):
+    """The whole table as a small flat image, for the direction model."""
+    return cv2.resize(straighten(photo, corners, 20), TABLE_INPUT, interpolation=cv2.INTER_AREA)
 
 
 def heatmaps_to_corners(heatmaps):
@@ -132,22 +244,19 @@ def list_answers(kinds, count, choices, sheet_questions, sheet):
     }
 
 
-def read_table(photo, corners, classify, count, rows=None, choices=CHOICES):
-    """Read the answers when the 4 corners are known. classify turns crops into 0, 1 or 2.
+def read_table(photo, corners, classify, turned, count, rows=None, choices=CHOICES, min_fit=MIN_FIT):
+    """Read the answers when the 4 corners are known. classify turns crops into 0, 1 or 2. turned says if a flat table is upside down.
 
     Return None when the lines do not fit, because then every answer would be wrong.
     """
-    layout, columns_fit = find_layout(photo, corners)
-    if is_upside_down(straighten(photo, corners, 20, layout=layout), layout):
-        corners = np.roll(corners, 2, axis=0)
-    rows, head_h, rows_fit = find_rows(photo, corners, layout, [rows] if rows else None)
-    if min(columns_fit, rows_fit) < MIN_FIT:
+    fit = fit_table(photo, corners, turned(small_table(photo, corners)), rows)
+    if fit.score < min_fit:
         return None
-    table = straighten(photo, corners, rows, head_h, layout)
-    spots = [s for s in cells(rows, layout, head_h) if s[0] <= count]
+    table = straighten(photo, fit.corners, fit.rows, fit.head_h, fit.layout)
+    spots = [s for s in cells(fit.rows, fit.layout, fit.head_h) if s[0] <= count]
     kinds = classify(np.stack([cut_cell(table, x, y) for _, _, x, y in spots]))
     places = {(number, CHOICES.index(choice)): int(kind) for (number, choice, _, _), kind in zip(spots, kinds)}
-    return list_answers(places, count, choices, rows * layout.blocks, "green")
+    return list_answers(places, count, choices, fit.rows * fit.layout.blocks, "green")
 
 
 class Scanner:
@@ -162,16 +271,17 @@ class Scanner:
         else:
             self.corner_model = ort.InferenceSession(str(Path(model_dir) / "corners.onnx"))
         self.cell_model = ort.InferenceSession(str(Path(model_dir) / "cells.onnx"))
+        self.direction_model = ort.InferenceSession(str(Path(model_dir) / "direction.onnx"))
 
-    def find_corners(self, photo):
-        """Return the 4 table corners in pixels, or None if the whole table is not visible."""
+    def find_corners(self, photo, min_score=CORNER_MIN_SCORE):
+        """Return the 4 table corners in pixels, or None if the whole table is not clearly visible."""
         if self.yolo:
             return self.find_corners_yolo(photo)
         small = cv2.resize(photo, CORNER_INPUT, interpolation=cv2.INTER_AREA)
         heatmaps = self.corner_model.run(None, {"image": small[None, None].astype(np.float32)})[0][0]
         points, scores = heatmaps_to_corners(heatmaps)
         points = points * (photo.shape[1], photo.shape[0])
-        if min(scores) < CORNER_MIN_SCORE or not cv2.isContourConvex(np.float32(points)):
+        if min(scores) < min_score or not cv2.isContourConvex(np.float32(points)):
             return None
         return points
 
@@ -193,13 +303,23 @@ class Scanner:
     def classify(self, crops):
         return self.cell_model.run(None, {"crops": crops[:, None].astype(np.float32)})[0].argmax(1)
 
+    def turned(self, table):
+        return self.direction_model.run(None, {"table": table[None, None].astype(np.float32)})[0][0].argmax() == 1
+
     def scan(self, photo, count, rows=None, choices=CHOICES):
         """Return the reading, or None when no full sheet is found. The kind of sheet is found automatically."""
+        # The table goes first: it is faster, and the bubble reader can mistake a messy table for bubbles
+        corners, min_fit = self.find_corners(photo), MIN_FIT
+        if corners is None:
+            corners, min_fit = self.find_corners(photo, min_score=0), MIN_FIT_UNSURE
+        if corners is not None:
+            result = read_table(photo, corners, self.classify, self.turned, count, rows, choices, min_fit)
+            if result:
+                return result
         bubbles = read_bubbles(photo)
-        if bubbles is not None:
-            return list_answers({k: v[0] for k, v in bubbles.items()}, count, choices, max(n for n, _ in bubbles), "bubble")
-        corners = self.find_corners(photo)
-        return None if corners is None else read_table(photo, corners, self.classify, count, rows, choices)
+        if bubbles is None:
+            return None
+        return list_answers({k: v[0] for k, v in bubbles.items()}, count, choices, max(n for n, _ in bubbles), "bubble")
 
 
 if __name__ == "__main__":

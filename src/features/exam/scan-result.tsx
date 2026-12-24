@@ -4,26 +4,24 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { examScanStyles as styles } from '@/styles/exam/scan.styles';
 import type { SheetReading } from './scan-api';
+import { getScore } from './scan-order';
 import { getChoicesForFormat, getTotalScore, type Exam } from './types';
 
 interface ScanResultProps {
   exam: Exam;
   reading: SheetReading;
+  /** ชื่อหรือลำดับของนักเรียนเจ้าของกระดาษ */
+  title: string;
   onScanAgain: () => void;
-  onFinish: () => void;
+  onSave: (reading: SheetReading) => void;
 }
 
 /** ผลการอ่าน ครูแตะตัวเลือกเพื่อแก้คำตอบที่อ่านผิดได้ */
-export function ScanResult({ exam, reading, onScanAgain, onFinish }: ScanResultProps) {
+export function ScanResult({ exam, reading, title, onScanAgain, onSave }: ScanResultProps) {
   const [answers, setAnswers] = useState(reading.answers);
   const choices = getChoicesForFormat(exam.choiceFormat);
   const keys = new Map(exam.questions.map((question) => [question.number, question]));
 
-  const score = exam.questions.reduce(
-    (sum, question) =>
-      answers[question.number - 1] === question.correctChoice ? sum + question.score : sum,
-    0
-  );
   const toCheck = answers.filter((answer) => answer === '').length;
 
   const setAnswer = (index: number, choice: string) =>
@@ -40,8 +38,9 @@ export function ScanResult({ exam, reading, onScanAgain, onFinish }: ScanResultP
   return (
     <SafeAreaView style={styles.resultScreen} edges={['top', 'bottom', 'left', 'right']}>
       <View style={styles.resultHeader}>
+        <Text style={styles.resultHint}>{title}</Text>
         <Text style={styles.resultScore}>
-          คะแนน {Math.round(score * 100) / 100}/{getTotalScore(exam.questions)}
+          คะแนน {getScore(exam, answers)}/{getTotalScore(exam.questions)}
         </Text>
         <Text style={styles.resultHint}>
           {toCheck > 0 ? `มี ${toCheck} ข้อที่ต้องตรวจสอบ` : 'อ่านได้ครบทุกข้อ'} • แตะตัวเลือกเพื่อแก้ไข
@@ -99,12 +98,12 @@ export function ScanResult({ exam, reading, onScanAgain, onFinish }: ScanResultP
         <Pressable
           onPress={onScanAgain}
           style={({ pressed }) => [styles.scanAgainButton, pressed && styles.pressed]}>
-          <Text style={styles.scanAgainText}>สแกนใหม่</Text>
+          <Text style={styles.scanAgainText}>ถ่ายใหม่</Text>
         </Pressable>
         <Pressable
-          onPress={onFinish}
+          onPress={() => onSave({ ...reading, answers })}
           style={({ pressed }) => [styles.finishButton, pressed && styles.pressed]}>
-          <Text style={styles.doneButtonText}>เสร็จสิ้น</Text>
+          <Text style={styles.doneButtonText}>บันทึก</Text>
         </Pressable>
       </View>
     </SafeAreaView>

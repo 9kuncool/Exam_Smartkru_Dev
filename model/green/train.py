@@ -2,6 +2,7 @@
 
 python train.py corners
 python train.py cells
+python train.py direction
 """
 import argparse
 from pathlib import Path
@@ -67,6 +68,15 @@ class CornerModel(nn.Module):
         return self.logits(image).sigmoid()
 
 
+class DirectionModel(CellModel):
+    """Flat table -> upright or upside down. The same layers as the cell model, on a bigger picture."""
+
+    def __init__(self):
+        super().__init__()
+        self.layers[-3] = nn.AdaptiveAvgPool2d((4, 4))  # keep where things are
+        self.layers[-1] = nn.Linear(64 * 16, 2)
+
+
 def inside(corners):
     return ((corners > 0) & (corners < 1)).all(-1)
 
@@ -101,6 +111,18 @@ def cell_loss(model, crops, kinds):
     return F.cross_entropy(model(crops), kinds)
 
 
+def direction_loss(model, tables, _):
+    turn = torch.rand(len(tables), device=tables.device) < 0.5
+    tables = torch.where(turn[:, None, None, None], tables.flip(2, 3), tables)
+    return F.cross_entropy(model(tables), turn.long())
+
+
+def check_direction(model, tables, _):
+    for name, t, want in (("upright", tables, 0), ("upside down", tables.flip(2, 3), 1)):
+        guess = torch.cat([model(b.to(DEVICE).float()).cpu() for b in t.split(256)]).argmax(1)
+        print(f"  {name} tables wrong: {int((guess != want).sum())} of {len(t)}")
+
+
 def check_corners(model, images, corners):
     heat = torch.cat([model(b.to(DEVICE).float()).cpu() for b in images.split(64)]).numpy()
     found = [heatmaps_to_corners(h) for h in heat]
@@ -125,7 +147,7 @@ def check_cells(model, crops, kinds):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("model", choices=["corners", "cells"])
+    parser.add_argument("model", choices=["corners", "cells", "direction"])
     parser.add_argument("--epochs", type=int)
     parser.add_argument("--data", default="data")
     parser.add_argument("--out", default="models")
@@ -134,12 +156,12 @@ if __name__ == "__main__":
     args = parser.parse_args()
     torch.manual_seed(0)
 
-    corners_mode = args.model == "corners"
-    names = ("photos", "corners") if corners_mode else ("crops", "kinds")
-    model = (CornerModel() if corners_mode else CellModel()).to(DEVICE)
-    loss_of, check = (corner_loss, check_corners) if corners_mode else (cell_loss, check_cells)
-    epochs = args.epochs or (20 if corners_mode else 6)
-    batch = 32 if corners_mode else 256
+    names, make, loss_of, check, input_name, epochs, batch = {
+        "corners": (("photos", "corners"), CornerModel, corner_loss, check_corners, "image", 20, 32),
+        "cells": (("crops", "kinds"), CellModel, cell_loss, check_cells, "crops", 6, 256),
+        "direction": (("tables", "tables"), DirectionModel, direction_loss, check_direction, "table", 12, 64),
+    }[args.model]
+    model, epochs = make().to(DEVICE), args.epochs or epochs
     Path(args.out).mkdir(exist_ok=True)
     saved = Path(args.out, f"{args.model}.pt")
 
@@ -179,7 +201,6 @@ if __name__ == "__main__":
         model.cpu()
         path = str(Path(args.out, f"{args.model}.onnx"))
         example = val[0][:2].float()
-        input_name = "image" if corners_mode else "crops"
         torch.onnx.export(
             model, (example,), path, input_names=[input_name], output_names=["output"],
             dynamic_shapes=({0: torch.export.Dim("batch")},), external_data=False,

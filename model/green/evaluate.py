@@ -3,6 +3,7 @@
 python evaluate.py --photos 100
 python evaluate.py --photos 100 --sheet two     (30 questions in two tables)
 python evaluate.py --photos 100 --sheet bubble
+python evaluate.py --photos 100 --messy         (crumpled paper, drawings, bad camera)
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -16,8 +17,8 @@ from sheet import SHOP, TWO_TABLES
 
 def test_one(i):
     rng = np.random.default_rng(args.seed + i)
-    sheet, corners, truth = fake_photo.fill_bubble_sheet(rng) if bubble else fake_photo.fill_sheet(rng, TWO_TABLES if args.sheet == "two" else SHOP)
-    photo, _ = fake_photo.take_photo(sheet, corners, rng)
+    sheet, corners, truth = fake_photo.fill_bubble_sheet(rng) if bubble else fake_photo.fill_sheet(rng, TWO_TABLES if args.sheet == "two" else SHOP, args.messy)
+    photo, _ = fake_photo.take_photo(sheet, corners, rng, messy=args.messy)
     if i % 4 == 0 and not bubble:  # some teachers will scan upside down
         photo = photo[::-1, ::-1].copy()
     false_alarm = scanner.scan(fake_photo.make_background(rng).astype(np.uint8), 10) is not None
@@ -35,6 +36,7 @@ if __name__ == "__main__":
     parser.add_argument("--models", default="models")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--sheet", choices=["green", "two", "bubble"], default="green")
+    parser.add_argument("--messy", action="store_true")
     args = parser.parse_args()
     bubble = args.sheet == "bubble"
 

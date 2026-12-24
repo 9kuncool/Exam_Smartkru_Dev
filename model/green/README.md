@@ -9,9 +9,9 @@ Reads three kinds of sheet, and finds out by itself which one is in the photo:
 ## How the X-mark sheets are read
 
 1. **Corner model** finds the 4 corners of the answer table. Two separate tables count as one, from the left edge of the first to the right edge of the second.
-2. The kind of sheet is found from the lines between the choices.
-3. The table is straightened, and turned if it is upside down.
-4. The number of rows and the height of the header are found from the lines, so short and long sheets both work.
+2. **Direction model** says if the table is upside down.
+3. The corners are moved a little, until the printed lines and the dark number columns are where they should be. This also finds the kind of sheet, the number of rows and the height of the header. A last check moves all rows down by one if the last header row was taken as question 1. If the lines fit much better the other way up, they overrule the direction model.
+4. The photo is refused when the lines do not fit well, because then the answers would be wrong. The teacher should take a new photo.
 5. **Cell model** reads each cell as `empty`, `marked` (X or tick) or `cancelled` (erased, struck out or scribbled over).
 
 ## How the bubble sheet is read
@@ -19,6 +19,15 @@ Reads three kinds of sheet, and finds out by itself which one is in the photo:
 `bubble.py` uses no model. It finds the circles, fits one grid of rows and columns, and measures how dark each bubble is. It refuses the photo when the grid is not regular.
 
 Take one sheet per photo, held upright. A bubble hidden under another paper can be read as empty.
+
+## Accuracy
+
+Share of all answers read correctly, on new fake photos. A sheet that is not found counts as all wrong. Photos with a corner of the table outside the picture are left out. Measured on 214 photos, about 55 of each kind, so expect a few percent more or less.
+
+| Photos | Green sheet | Two-table sheet |
+|---|---|---|
+| normal | 96.6% (97.2% on the sheets that are not refused) | 97.6% (99.8%) |
+| messy | 91.7% (92.8%) | 88.4% (97.8%) |
 
 ## Limits
 
@@ -44,9 +53,10 @@ YOLO (Ultralytics) has the AGPL-3.0 license. A closed product needs their paid l
 
 ```bash
 python make_data.py               # make fake training photos in data/
-python train.py cells             # or corners
+python train.py cells             # or corners, or direction
 python evaluate.py                # test the whole scan on new fake photos
 python evaluate.py --sheet two    # the same for two-table sheets, or bubble
+python evaluate.py --messy        # crumpled paper, drawings, shading, shaken or tilted camera
 python scan.py photo.jpg --questions 60
 python scan.py photo.jpg --questions 60 --choices "A B C D E"
 ```
@@ -61,6 +71,8 @@ The app does not run the models itself. It needs two terminals on the same compu
 python serve.py                   # in model/green, listens on 127.0.0.1:8765
 npx expo start                    # in the project folder
 ```
+
+The scan screen takes photos again and again. `serve.py` first only checks each photo: is a whole sheet in it, and is it a new sheet? When the sheet is steady, the photo is kept and read in the background, so the next sheet can be shown at once.
 
 The phone sends the photo to the Expo dev server (`src/app/api/scan+api.ts`), which passes it to `serve.py`. A released app would need the scanner hosted on a server.
 
