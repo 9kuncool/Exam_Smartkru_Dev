@@ -14,6 +14,19 @@ export const MOCK_EXAM_YEAR_OPTIONS: string[] = ['2569', '2568', '2567', 'ทั
 
 export const MOCK_EXAMS: Exam[] = [
   {
+    id: 'exam-020213-5-1',
+    year: '2569',
+    subjectCode: DEFAULT_SUBJECT_OPTIONS[0].code,
+    subjectName: DEFAULT_SUBJECT_OPTIONS[0].name,
+    teacherName: 'สมหมาย ยินดี',
+    classroomLabels: ['5/1'],
+    questionCount: 50,
+    examDate: '18/05/2569',
+    examTime: '09:00 - 10:00',
+    choiceFormat: 'ก ข ค ง',
+    questions: buildSampleQuestions(50, ['ข', 'ก', 'ค', 'ง', 'ก']),
+  },
+  {
     id: 'exam-020213-4-2',
     year: '2569',
     subjectCode: DEFAULT_SUBJECT_OPTIONS[0].code,

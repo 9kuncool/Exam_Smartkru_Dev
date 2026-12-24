@@ -32,6 +32,9 @@ MIN_FIT = 0.3  # below this the printed lines are not where they should be, so t
 MIN_FIT_UNSURE = 0.5  # the same, when the corner model is not sure about a corner
 ROW_BELOW = 0.1  # the table may be one row too high when the row below it looks this much more like a row than its first row
 MIN_ROW_GAIN = 0.16  # how much better it must be with all rows one lower, see move_down
+WASHED_OUT = 0.9  # glare makes a cell pale: its contrast is below this share of the usual contrast in the table,
+GLARE_LIGHT = 1.04  # and its paper is this much brighter than usual
+MUCH_GLARE = 0.15  # with glare on this share of the table, all cells are treated as pale
 EMPTY, MARKED, CANCELLED = 0, 1, 2
 MODEL_DIR = Path(__file__).parent / "models"
 
@@ -55,6 +58,30 @@ def cut_cell(table, x, y):
     size = round(CROP_CELLS * SCALE * 2)
     crop = cv2.getRectSubPix(table, (size, size), (x * SCALE, y * SCALE))
     return cv2.resize(crop, (CROP_PX, CROP_PX), interpolation=cv2.INTER_AREA)
+
+
+def even_out(image):
+    """Bring back the contrast where light is mirrored in the paper or the screen."""
+    return cv2.createCLAHE(3.0, (8, 8)).apply(image)
+
+
+def find_glare(table):
+    """True where light is mirrored: brighter than usual, and less contrast. A shadow or a crease is not both. 4 times smaller than the table."""
+    small = cv2.resize(table, None, fx=0.25, fy=0.25, interpolation=cv2.INTER_AREA)
+    small = cv2.GaussianBlur(small, (0, 0), 0.8).astype(np.float32)
+    around = np.ones((SCALE * 7 // 4 | 1,) * 2, np.uint8)
+    light, dark = cv2.dilate(small, around), cv2.erode(small, around)
+    contrast, light = (cv2.GaussianBlur(x, (0, 0), SCALE / 4) for x in ((light - dark) / np.maximum(light, 1), light))
+    glare = (contrast < WASHED_OUT * np.percentile(contrast, 75)) & (light > GLARE_LIGHT * np.median(light))
+    return glare | (glare.mean() > MUCH_GLARE)
+
+
+def cut_cells(table, spots):
+    """Cut out all cells. Cells in glare come from the evened out table, because a pale mark looks like an erased one."""
+    glare, even = find_glare(table), even_out(table)
+    h, w = glare.shape
+    washed_out = [glare[min(int(y * SCALE / 4), h - 1), min(int(x * SCALE / 4), w - 1)] for _, _, x, y in spots]
+    return np.stack([cut_cell(even if pale else table, x, y) for pale, (_, _, x, y) in zip(washed_out, spots)])
 
 
 def find_thin_lines(photo, corners):
@@ -244,17 +271,16 @@ def list_answers(kinds, count, choices, sheet_questions, sheet):
     }
 
 
-def read_table(photo, corners, classify, turned, count, rows=None, choices=CHOICES, min_fit=MIN_FIT):
-    """Read the answers when the 4 corners are known. classify turns crops into 0, 1 or 2. turned says if a flat table is upside down.
+def list_bubbles(bubbles, count, choices=CHOICES):
+    """The same result for a bubble sheet, from what read_bubbles found."""
+    return list_answers({k: v[0] for k, v in bubbles.items()}, count, choices, max(n for n, _ in bubbles), "bubble")
 
-    Return None when the lines do not fit, because then every answer would be wrong.
-    """
-    fit = fit_table(photo, corners, turned(small_table(photo, corners)), rows)
-    if fit.score < min_fit:
-        return None
+
+def read_table(photo, fit, classify, count, choices=CHOICES):
+    """Read the answers when the table is known. classify turns crops into 0, 1 or 2."""
     table = straighten(photo, fit.corners, fit.rows, fit.head_h, fit.layout)
     spots = [s for s in cells(fit.rows, fit.layout, fit.head_h) if s[0] <= count]
-    kinds = classify(np.stack([cut_cell(table, x, y) for _, _, x, y in spots]))
+    kinds = classify(cut_cells(table, spots))
     places = {(number, CHOICES.index(choice)): int(kind) for (number, choice, _, _), kind in zip(spots, kinds)}
     return list_answers(places, count, choices, fit.rows * fit.layout.blocks, "green")
 
@@ -273,15 +299,15 @@ class Scanner:
         self.cell_model = ort.InferenceSession(str(Path(model_dir) / "cells.onnx"))
         self.direction_model = ort.InferenceSession(str(Path(model_dir) / "direction.onnx"))
 
-    def find_corners(self, photo, min_score=CORNER_MIN_SCORE):
-        """Return the 4 table corners in pixels, or None if the whole table is not clearly visible."""
+    def find_corners(self, photo, sure=4):
+        """Return the 4 table corners in pixels, or None if fewer than this many of them are clearly visible."""
         if self.yolo:
             return self.find_corners_yolo(photo)
         small = cv2.resize(photo, CORNER_INPUT, interpolation=cv2.INTER_AREA)
         heatmaps = self.corner_model.run(None, {"image": small[None, None].astype(np.float32)})[0][0]
         points, scores = heatmaps_to_corners(heatmaps)
         points = points * (photo.shape[1], photo.shape[0])
-        if min(scores) < min_score or not cv2.isContourConvex(np.float32(points)):
+        if sum(score >= CORNER_MIN_SCORE for score in scores) < sure or not cv2.isContourConvex(np.float32(points)):
             return None
         return points
 
@@ -306,20 +332,34 @@ class Scanner:
     def turned(self, table):
         return self.direction_model.run(None, {"table": table[None, None].astype(np.float32)})[0][0].argmax() == 1
 
+    def find_table(self, photo, corners, min_fit, rows=None):
+        """Return the Fit, or None when the lines do not fit, because then every answer would be wrong."""
+        turned = self.turned(small_table(photo, corners))
+        fit = fit_table(photo, corners, turned, rows)
+        if fit.score >= min_fit:
+            return fit
+        if fit.score < MIN_FIT:  # never better with more contrast, measured on 36 photos with glare
+            return None
+        fit = fit_table(even_out(photo), corners, turned, rows)  # glare can hide the lines
+        return fit if fit.score >= MIN_FIT_UNSURE else None
+
+    def find_sheet(self, photo, rows=None):
+        """Return the Fit of a table, or what read_bubbles found. The other one is None, or both when there is no whole sheet."""
+        corners = self.find_corners(photo)
+        # A clear table goes first, because the bubble reader can mistake a messy table for bubbles
+        fit = self.find_table(photo, corners, MIN_FIT, rows) if corners is not None else None
+        bubbles = None if fit else read_bubbles(photo)
+        if fit or bubbles or corners is not None:
+            return fit, bubbles
+        corners = self.find_corners(photo, sure=3)  # one corner can be hidden by glare
+        return (self.find_table(photo, corners, MIN_FIT_UNSURE, rows) if corners is not None else None), None
+
     def scan(self, photo, count, rows=None, choices=CHOICES):
         """Return the reading, or None when no full sheet is found. The kind of sheet is found automatically."""
-        # The table goes first: it is faster, and the bubble reader can mistake a messy table for bubbles
-        corners, min_fit = self.find_corners(photo), MIN_FIT
-        if corners is None:
-            corners, min_fit = self.find_corners(photo, min_score=0), MIN_FIT_UNSURE
-        if corners is not None:
-            result = read_table(photo, corners, self.classify, self.turned, count, rows, choices, min_fit)
-            if result:
-                return result
-        bubbles = read_bubbles(photo)
-        if bubbles is None:
-            return None
-        return list_answers({k: v[0] for k, v in bubbles.items()}, count, choices, max(n for n, _ in bubbles), "bubble")
+        fit, bubbles = self.find_sheet(photo, rows)
+        if fit:
+            return read_table(photo, fit, self.classify, count, choices)
+        return None if bubbles is None else list_bubbles(bubbles, count, choices)
 
 
 if __name__ == "__main__":

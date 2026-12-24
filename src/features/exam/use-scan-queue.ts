@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { scanSheet, type SheetReading } from './scan-api';
+import { scanSheet, type SheetPhoto, type SheetReading } from './scan-api';
 import type { ScannedSheet } from './scan-order';
 import type { Exam } from './types';
 
@@ -32,15 +32,21 @@ export function useScanQueue(exam: Exam | undefined) {
       });
   }, [exam, sheets, update]);
 
-  /** replaceId คือแผ่นที่ต้องถ่ายใหม่ รูปใหม่จะอยู่ลำดับเดิม */
-  const addPhoto = useCallback((photo: string, replaceId: number | null) => {
-    const sheet: ScannedSheet = { id: nextId.current++, status: 'reading', photo, reading: null };
-    setSheets((current) =>
-      current.some((s) => s.id === replaceId)
-        ? current.map((s) => (s.id === replaceId ? sheet : s))
-        : [...current, sheet]
-    );
-  }, []);
+  /** replaceId คือแผ่นที่ต้องถ่ายใหม่ รูปใหม่จะอยู่ลำดับเดิม ถ้ามี reading มาแล้วก็ไม่ต้องอ่านรูปอีก */
+  const addPhoto = useCallback(
+    (photo: SheetPhoto, replaceId: number | null, reading?: SheetReading) => {
+      const id = nextId.current++;
+      const sheet: ScannedSheet = reading
+        ? { id, status: 'done', photo: null, reading }
+        : { id, status: 'reading', photo, reading: null };
+      setSheets((current) =>
+        current.some((s) => s.id === replaceId)
+          ? current.map((s) => (s.id === replaceId ? sheet : s))
+          : [...current, sheet]
+      );
+    },
+    []
+  );
 
   const removeSheet = useCallback(
     (id: number) => setSheets((current) => current.filter((s) => s.id !== id)),

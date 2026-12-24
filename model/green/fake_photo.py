@@ -10,8 +10,20 @@ PHOTO_W, PHOTO_H = 1080, 1440
 EMPTY, MARKED, CANCELLED = 0, 1, 2
 
 
+def paint_fluid(patch, middle, size, rng):
+    """White correction fluid. A thin coat lets some ink through, and a thick edge has a small shadow."""
+    turns = np.linspace(0, 2 * np.pi, 14, endpoint=False)
+    edge = np.stack([np.cos(turns), np.sin(turns)], 1) * rng.uniform(0.33, 0.62, 2) * size * rng.uniform(0.88, 1.12, (14, 1))
+    coat = np.zeros(patch.shape, np.uint8)
+    cv2.fillPoly(coat, [np.int32(edge + middle)], 255, cv2.LINE_AA)
+    coat = cv2.GaussianBlur(coat, (0, 0), 1).astype(np.float32) / 255 * rng.uniform(0.8, 1)
+    patch[:] = patch * (1 - coat) + rng.uniform(240, 255) * coat
+    rim = cv2.morphologyEx((coat > 0.5).astype(np.uint8), cv2.MORPH_GRADIENT, np.ones((2, 2), np.uint8)) > 0
+    patch[rim] = patch[rim] * rng.uniform(0.86, 1)
+
+
 def draw_mark(sheet, centre, rng, kind, row_h=1.0):
-    """Draw an X (sometimes a tick). A cancelled answer is erased, struck out or scribbled over."""
+    """Draw an X (sometimes a tick) in pen or pencil. A cancelled answer is erased, struck out, scribbled over or painted over."""
     cell = np.array([1, min(row_h, 1)])
     pad = SCALE
     # Students write quickly, so the X is often small, thin, flat and not in the middle
@@ -35,19 +47,31 @@ def draw_mark(sheet, centre, rng, kind, row_h=1.0):
         stroke(np.array([(-0.8, 0), (-0.2, 0.8), (1, -1)]) + rng.normal(0, 0.1, (3, 2)))
 
     darkness, power = rng.uniform(10, 110), rng.uniform(0.8, 1)
+    how = rng.choice(["erased", "lines", "scribble", "fluid"], p=[0.3, 0.35, 0.15, 0.2]) if kind == CANCELLED else ""
+    pencil = how != "erased" and rng.random() < 0.4
+    if pencil:
+        darkness, power = rng.uniform(50, 115), rng.uniform(0.38, 0.9)
+    if kind == MARKED and rng.random() < 0.05:  # a new answer on top of an old one that was painted over
+        paint_fluid(patch, middle, SCALE * cell, rng)
     if kind == CANCELLED:
-        how = rng.choice(["erased", "lines", "scribble"], p=[0.4, 0.35, 0.25])
         if how == "erased":
             ink = cv2.GaussianBlur(ink, (0, 0), rng.uniform(0.8, 3))
             power = rng.uniform(0.16, 0.32)
-        elif how == "lines":  # one or two lines through the X
+        elif how == "lines" and rng.random() < 0.5:  # one or two lines through the X
             for y in ([0], [-0.25, 0.25])[int(rng.random() < 0.6)]:
                 stroke(np.array([(-1.5, y), (1.5, y)]) + rng.normal(0, 0.1, (2, 2)))
-        else:
+        elif how == "lines":  # one slanted line, longer than the X
+            lean, up = rng.uniform(-1, 1), rng.normal(0, 0.15)
+            stroke([(-1.6, up - lean), (1.6, up + lean)])
+        elif how == "scribble":
             xs = np.linspace(-1.2, 1.2, rng.integers(9, 16))
             stroke([(x, (1 if i % 2 else -1) * rng.uniform(0.6, 1.2)) for i, x in enumerate(xs)])
     strength = ink.astype(np.float32) / 255 * power
+    if pencil:  # the paper shows through
+        strength *= np.clip(rng.normal(1, 0.3, strength.shape), 0, 1)
     patch[:] = np.minimum(patch, patch * (1 - strength) + darkness * strength)
+    if how == "fluid":
+        paint_fluid(patch, middle, SCALE * cell, rng)
 
 
 def shade_cells(sheet, centres, kinds, rng, row_h):
