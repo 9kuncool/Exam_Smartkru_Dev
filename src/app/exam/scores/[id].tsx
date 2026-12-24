@@ -1,11 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
-  FlatList,
   Modal,
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   View,
@@ -35,12 +35,23 @@ export default function ExamScoresScreen() {
     return ['ทั้งหมด', ...exam.classroomLabels];
   }, [exam]);
 
+  const loadScores = useCallback(async () => {
+    if (!exam) return;
+    setIsLoading(true);
+    try {
+      // TODO(API): ดึงคะแนนนักเรียนจริงตาม exam.id และห้องเรียนจาก backend
+      const res = await examApi.fetchExamScores(exam.id, selectedClassroom);
+      setScores(res.data);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [exam, selectedClassroom]);
+
   useEffect(() => {
     if (!exam) return;
     let isCancelled = false;
     setIsLoading(true);
 
-    // TODO(API): ดึงคะแนนนักเรียนจริงตาม exam.id และห้องเรียนจาก backend
     examApi
       .fetchExamScores(exam.id, selectedClassroom)
       .then((res) => {
@@ -73,7 +84,7 @@ export default function ExamScoresScreen() {
 
   if (!exam) {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
+      <SafeAreaView style={styles.notFoundSafeArea} edges={['top', 'bottom', 'left', 'right']}>
         <View style={styles.notFoundContainer}>
           <Text style={styles.notFoundText}>ไม่พบข้อมูลข้อสอบ</Text>
           <Pressable
@@ -111,41 +122,33 @@ export default function ExamScoresScreen() {
 
   const handleExportPdf = () => {
     // TODO(API): เรียก API สร้างและดาวน์โหลดไฟล์ PDF รายงานคะแนน
-    Alert.alert('ส่งออก PDF', `เตรียมส่งออกคะแนน ${exam.subjectCode} ${exam.subjectName} เป็นไฟล์ PDF`);
+    Alert.alert(
+      'ส่งออก PDF',
+      `เตรียมส่งออกคะแนน ${exam.subjectCode} ${exam.subjectName} เป็นไฟล์ PDF`
+    );
   };
 
   const handleExportExcel = () => {
     // TODO(API): เรียก API สร้างและดาวน์โหลดไฟล์ Excel รายงานคะแนน
-    Alert.alert('ส่งออก Excel', `เตรียมส่งออกคะแนน ${exam.subjectCode} ${exam.subjectName} เป็นไฟล์ Excel`);
+    Alert.alert(
+      'ส่งออก Excel',
+      `เตรียมส่งออกคะแนน ${exam.subjectCode} ${exam.subjectName} เป็นไฟล์ Excel`
+    );
   };
-
-  const renderRow = ({ item }: { item: ExamStudentScore }) => (
-    <Pressable
-      onPress={() => setSelectedStudentScore(item)}
-      style={({ pressed }) => [styles.tableRow, pressed && styles.tableRowPressed]}>
-      <View style={styles.colCode}>
-        <Text style={styles.cellText} numberOfLines={1}>
-          {item.studentCode}
-        </Text>
-      </View>
-
-      <View style={styles.colName}>
-        <Text style={styles.cellText} numberOfLines={1}>
-          {item.fullName}
-        </Text>
-      </View>
-
-      <View style={styles.colScore}>
-        <Text style={styles.cellScoreText}>
-          {item.score}/{item.totalScore}
-        </Text>
-      </View>
-    </Pressable>
-  );
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
-      <View style={styles.container}>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={isLoading}
+            onRefresh={() => void loadScores()}
+            tintColor={ExamColors.primary}
+          />
+        }>
         <Pressable
           onPress={() => router.back()}
           style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
@@ -154,137 +157,159 @@ export default function ExamScoresScreen() {
             size={18}
             tintColor={ExamColors.textPrimary}
           />
-          <Text style={styles.backButtonText}>ข้อมูลข้อสอบ</Text>
+          <Text style={styles.backButtonText}>ย้อนกลับ</Text>
         </Pressable>
 
-        <View style={styles.headerRow}>
-          <Text style={styles.title}>ข้อมูลคะแนน</Text>
-          <View style={styles.headerActions}>
-            <Pressable
-              onPress={handleEdit}
-              style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}>
-              <Text style={styles.actionButtonText}>แก้ไข</Text>
-            </Pressable>
-            <Pressable
-              onPress={handleDelete}
-              style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}>
-              <Text style={styles.actionButtonText}>ลบ</Text>
-            </Pressable>
-          </View>
-        </View>
+        <Text style={styles.title}>ข้อมูลคะแนน</Text>
 
-        <View style={styles.infoBlock}>
-          <Text style={styles.infoText}>
-            <Text style={styles.infoLabel}>รหัสวิชา  </Text>
-            {exam.subjectCode}
-          </Text>
-          <Text style={styles.infoText}>
-            <Text style={styles.infoLabel}>รายวิชา  </Text>
-            {exam.subjectName}
-          </Text>
-          <Text style={styles.infoText}>
-            <Text style={styles.infoLabel}>ครูผู้สอน  </Text>
-            {exam.teacherName}
-          </Text>
-          <View style={styles.infoRow}>
-            <Text style={styles.infoText}>
-              <Text style={styles.infoLabel}>วันที่  </Text>
-              {exam.examDate || '-'}
-            </Text>
-            <Text style={styles.infoText}>
-              <Text style={styles.infoLabel}>เวลา  </Text>
-              {exam.examTime || '-'}
-            </Text>
+        <View style={styles.infoCard}>
+            <View style={styles.infoRow}>
+              <Text style={styles.infoLabel}>รายวิชา</Text>
+              <Text style={styles.infoValue}>{exam.subjectName}</Text>
+            </View>
+            <View style={styles.infoRow}>
+              <Text style={styles.infoLabel}>รหัสวิชา</Text>
+              <Text style={styles.infoValue}>{exam.subjectCode}</Text>
+            </View>
+            <View style={styles.infoRow}>
+              <Text style={styles.infoLabel}>ครูผู้สอน</Text>
+              <Text style={styles.infoValue}>{exam.teacherName}</Text>
+            </View>
+            <View style={styles.infoRow}>
+              <Text style={styles.infoLabel}>วันที่สอบ</Text>
+              <Text style={styles.infoValue}>{exam.examDate || '-'}</Text>
+            </View>
+            <View style={styles.infoRow}>
+              <Text style={styles.infoLabel}>เวลาสอบ</Text>
+              <Text style={styles.infoValue}>{exam.examTime || '-'}</Text>
+            </View>
           </View>
-        </View>
 
-        <View style={styles.toolbarRow}>
-          <View style={styles.filterRow}>
-            {exam.classroomLabels.length > 1 ? (
-              classroomFilters.map((room) => {
-                const isActive = room === selectedClassroom;
-                return (
-                  <Pressable
-                    key={room}
-                    onPress={() => setSelectedClassroom(room)}
-                    style={({ pressed }) => [
-                      styles.filterChip,
-                      isActive && styles.filterChipActive,
-                      pressed && styles.pressed,
-                    ]}>
-                    <Text style={[styles.filterChipText, isActive && styles.filterChipTextActive]}>
-                      {room === 'ทั้งหมด' ? 'ทั้งหมด' : `ม.${room}`}
-                    </Text>
-                  </Pressable>
-                );
-              })
-            ) : (
-              <View style={[styles.filterChip, styles.filterChipActive]}>
-                <Text style={[styles.filterChipText, styles.filterChipTextActive]}>
-                  {formatClassroomLabels(exam.classroomLabels)}
-                </Text>
+          <View style={styles.scoreCard}>
+            <View style={styles.scoreCardHeader}>
+              <Text style={styles.scoreCardTitle}>คะแนนนักเรียน</Text>
+
+              <View style={styles.exportRow}>
+                <Pressable
+                  onPress={handleExportExcel}
+                  accessibilityLabel="ส่งออก Excel"
+                  style={({ pressed }) => [styles.exportExcelButton, pressed && styles.pressed]}>
+                  <Text style={styles.exportButtonText}>XLS</Text>
+                </Pressable>
+                <Pressable
+                  onPress={handleExportPdf}
+                  accessibilityLabel="ส่งออก PDF"
+                  style={({ pressed }) => [styles.exportPdfButton, pressed && styles.pressed]}>
+                  <Text style={styles.exportButtonText}>PDF</Text>
+                </Pressable>
               </View>
-            )}
-          </View>
-
-          <View style={styles.exportRow}>
-            <Pressable
-              onPress={handleExportPdf}
-              accessibilityLabel="ส่งออก PDF"
-              style={({ pressed }) => [styles.exportPdfButton, pressed && styles.pressed]}>
-              <Text style={styles.exportButtonText}>PDF</Text>
-            </Pressable>
-            <Pressable
-              onPress={handleExportExcel}
-              accessibilityLabel="ส่งออก Excel"
-              style={({ pressed }) => [styles.exportExcelButton, pressed && styles.pressed]}>
-              <Text style={styles.exportButtonText}>XLS</Text>
-            </Pressable>
-          </View>
-        </View>
-
-        <View style={styles.scoreCard}>
-          <View style={styles.tableHeader}>
-            <View style={styles.colCode}>
-              <Text style={styles.headerText}>รหัสนักเรียน</Text>
             </View>
-            <View style={styles.colName}>
-              <Text style={[styles.headerText, styles.headerTextCenter]}>
-                ชื่อ - นามสกุล
-              </Text>
-            </View>
-            <View style={styles.colScore}>
-              <Text style={[styles.headerText, styles.headerTextCenter]}>
-                คะแนน
-              </Text>
-            </View>
-          </View>
 
-          <FlatList
-            data={scores}
-            keyExtractor={(item) => item.id}
-            renderItem={renderRow}
-            refreshing={isLoading}
-            onRefresh={() => {
-              examApi
-                .fetchExamScores(exam.id, selectedClassroom)
-                .then((res) => setScores(res.data));
-            }}
-            showsVerticalScrollIndicator={false}
-            ListEmptyComponent={
+            {exam.classroomLabels.length > 1 ? (
+              <View style={styles.filterRow}>
+                {classroomFilters.map((room) => {
+                  const isActive = room === selectedClassroom;
+                  return (
+                    <Pressable
+                      key={room}
+                      onPress={() => setSelectedClassroom(room)}
+                      style={({ pressed }) => [
+                        styles.filterChip,
+                        isActive && styles.filterChipActive,
+                        pressed && styles.pressed,
+                      ]}>
+                      <Text
+                        style={[
+                          styles.filterChipText,
+                          isActive && styles.filterChipTextActive,
+                        ]}>
+                        {room === 'ทั้งหมด' ? 'ทั้งหมด' : `ม.${room}`}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
+
+            <View style={styles.tableHeader}>
+              <View style={styles.colCode}>
+                <Text style={styles.headerText}>รหัสนักเรียน</Text>
+              </View>
+              <View style={styles.colName}>
+                <Text style={styles.headerText}>ชื่อนักเรียน</Text>
+              </View>
+              <View style={styles.colScore}>
+                <Text style={[styles.headerText, styles.headerTextRight]}>คะแนน</Text>
+              </View>
+            </View>
+
+            {scores.length > 0 ? (
+              scores.map((item) => (
+                <Pressable
+                  key={item.id}
+                  onPress={() => setSelectedStudentScore(item)}
+                  style={({ pressed }) => [
+                    styles.tableRow,
+                    pressed && styles.tableRowPressed,
+                  ]}>
+                  <View style={styles.colCode}>
+                    <Text style={styles.cellText} numberOfLines={1}>
+                      {item.studentCode}
+                    </Text>
+                  </View>
+
+                  <View style={styles.colName}>
+                    <Text style={styles.cellText} numberOfLines={1}>
+                      {item.fullName}
+                    </Text>
+                  </View>
+
+                  <View style={styles.colScore}>
+                    <Text style={styles.cellScoreText}>{item.score}</Text>
+                  </View>
+                </Pressable>
+              ))
+            ) : (
               <View style={styles.emptyState}>
                 <Text style={styles.emptyStateText}>ยังไม่มีคะแนนนักเรียนในห้องนี้</Text>
               </View>
-            }
-          />
-        </View>
+            )}
 
-        <View style={styles.statsPill}>
-          <Text style={styles.statsText}>Max : {stats.max}</Text>
-          <Text style={styles.statsText}>Min : {stats.min}</Text>
-          <Text style={styles.statsText}>Mean : {stats.mean}</Text>
+            <View style={styles.statsRow}>
+              <View style={styles.statCard}>
+                <Text style={styles.statLabel}>Max</Text>
+                <Text style={styles.statValue}>{stats.max}</Text>
+              </View>
+              <View style={styles.statCard}>
+                <Text style={styles.statLabel}>Min</Text>
+                <Text style={styles.statValue}>{stats.min}</Text>
+              </View>
+              <View style={styles.statCard}>
+                <Text style={styles.statLabel}>Mean</Text>
+                <Text style={styles.statValue}>{stats.mean}</Text>
+              </View>
+            </View>
+
+            <View style={styles.bottomActions}>
+              <Pressable
+                onPress={handleEdit}
+                style={({ pressed }) => [
+                  styles.bottomActionButton,
+                  pressed && styles.pressed,
+                ]}>
+                <Text style={styles.bottomActionButtonText}>แก้ไข</Text>
+              </Pressable>
+              <Pressable
+                onPress={handleDelete}
+                style={({ pressed }) => [
+                  styles.bottomActionButton,
+                  pressed && styles.pressed,
+                ]}>
+                <Text style={styles.bottomActionButtonText}>ลบ</Text>
+              </Pressable>
+          </View>
         </View>
-      </View>
+      </ScrollView>
 
       <Modal
         visible={selectedStudentScore !== null}

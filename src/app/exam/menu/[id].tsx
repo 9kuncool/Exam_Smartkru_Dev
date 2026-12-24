@@ -54,64 +54,59 @@ export default function ExamMenuScreen() {
   const classroomText = formatClassroomLabels(exam.classroomLabels, false);
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      <View style={styles.bodyBackground}>
-        <View style={styles.header}>
-          <View style={styles.headerInner}>
-            <Pressable
-              onPress={() => router.back()}
-              style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
-              <SymbolView
-                name={{ ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' }}
-                size={20}
-                tintColor={ExamColors.white}
-              />
-              <Text style={styles.backButtonText}>ย้อนกลับ</Text>
-            </Pressable>
+    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.contentWrap}
+        showsVerticalScrollIndicator={false}>
+        <Pressable
+          onPress={() => router.back()}
+          style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
+          <SymbolView
+            name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
+            size={18}
+            tintColor={ExamColors.textPrimary}
+          />
+          <Text style={styles.backButtonText}>ย้อนกลับ</Text>
+        </Pressable>
 
-            <View style={styles.titleWrap}>
-              <Text style={styles.title} numberOfLines={1}>
-                {exam.subjectName}
-              </Text>
-              <Text style={styles.subtitle} numberOfLines={1}>
-                รหัสวิชา {exam.subjectCode} ห้อง {classroomText}
-              </Text>
-            </View>
-          </View>
+        <View style={styles.titleWrap}>
+          <Text style={styles.title} numberOfLines={1}>
+            {exam.subjectName}
+          </Text>
+          <Text style={styles.subtitle} numberOfLines={1}>
+            รหัสวิชา {exam.subjectCode} ห้อง {classroomText}
+          </Text>
         </View>
 
-        <ScrollView
-          contentContainerStyle={styles.contentWrap}
-          showsVerticalScrollIndicator={false}>
-          <View style={styles.menuCard}>
-            {menuItems.map((item) => (
-              <Pressable
-                key={item.key}
-                onPress={item.onPress}
-                accessibilityRole="button"
-                accessibilityLabel={item.label}
-                style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}>
-                <View style={styles.menuItemLeft}>
-                  <View style={styles.menuIconWrap}>
-                    <SymbolView
-                      name={item.icon}
-                      size={24}
-                      tintColor={ExamColors.primary}
-                    />
-                  </View>
-                  <Text style={styles.menuItemLabel}>{item.label}</Text>
+        <View style={styles.menuCard}>
+          {menuItems.map((item) => (
+            <Pressable
+              key={item.key}
+              onPress={item.onPress}
+              accessibilityRole="button"
+              accessibilityLabel={item.label}
+              style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}>
+              <View style={styles.menuItemLeft}>
+                <View style={styles.menuIconWrap}>
+                  <SymbolView
+                    name={item.icon}
+                    size={24}
+                    tintColor={ExamColors.primary}
+                  />
                 </View>
+                <Text style={styles.menuItemLabel}>{item.label}</Text>
+              </View>
 
-                <SymbolView
-                  name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
-                  size={20}
-                  tintColor={ExamColors.primary}
-                />
-              </Pressable>
-            ))}
-          </View>
-        </ScrollView>
-      </View>
+              <SymbolView
+                name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
+                size={20}
+                tintColor={ExamColors.primary}
+              />
+            </Pressable>
+          ))}
+        </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
