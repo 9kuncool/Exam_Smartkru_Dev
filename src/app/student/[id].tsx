@@ -94,6 +94,22 @@ export default function StudentDetailScreen() {
     router.push({ pathname: '/exam/scores/[id]', params: { id: examId } });
   };
 
+  const handleExportPdf = () => {
+    // TODO(API): เรียก API สร้างและดาวน์โหลดไฟล์ PDF รายงานคะแนนของนักเรียนรายบุคคล
+    Alert.alert(
+      'ส่งออก PDF',
+      `เตรียมส่งออกคะแนนของ ${getStudentFullName(student)} (${student.studentCode}) เป็นไฟล์ PDF`
+    );
+  };
+
+  const handleExportExcel = () => {
+    // TODO(API): เรียก API สร้างและดาวน์โหลดไฟล์ Excel รายงานคะแนนของนักเรียนรายบุคคล
+    Alert.alert(
+      'ส่งออก Excel',
+      `เตรียมส่งออกคะแนนของ ${getStudentFullName(student)} (${student.studentCode}) เป็นไฟล์ Excel`
+    );
+  };
+
   const renderScoreRow = ({ item }: { item: StudentExamScoreSummary }) => (
     <Pressable
       onPress={() => handleOpenExamScore(item.examId)}
@@ -175,6 +191,24 @@ export default function StudentDetailScreen() {
             <Text style={styles.infoLabel}>ครูที่ปรึกษา  </Text>
             {advisorText}
           </Text>
+        </View>
+
+        <View style={styles.scoreToolbarRow}>
+          <Text style={styles.scoreSectionTitle}>คะแนนสอบรายวิชา</Text>
+          <View style={styles.exportRow}>
+            <Pressable
+              onPress={handleExportPdf}
+              accessibilityLabel="ส่งออก PDF"
+              style={({ pressed }) => [styles.exportPdfButton, pressed && styles.pressed]}>
+              <Text style={styles.exportButtonText}>PDF</Text>
+            </Pressable>
+            <Pressable
+              onPress={handleExportExcel}
+              accessibilityLabel="ส่งออก Excel"
+              style={({ pressed }) => [styles.exportExcelButton, pressed && styles.pressed]}>
+              <Text style={styles.exportButtonText}>XLS</Text>
+            </Pressable>
+          </View>
         </View>
 
         <View style={styles.scoreCard}>
